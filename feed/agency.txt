@@ -1,0 +1,2 @@
+agency_id,agency_name,agency_url,agency_timezone,agency_lang
+BLR,"Beltline Rail (proposed, not in service)",https://github.com/tssolutions/blr-map,America/New_York,en

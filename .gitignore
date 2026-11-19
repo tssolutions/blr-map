@@ -1,0 +1,7 @@
+# Large inputs and build outputs. The scripts make them again.
+/data/
+/build/
+/.tools/
+/.claude/
+__pycache__/
+*.pyc

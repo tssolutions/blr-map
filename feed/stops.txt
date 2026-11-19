@@ -1,0 +1,53 @@
+stop_id,stop_name,stop_lat,stop_lon,wheelchair_boarding
+armour,Armour Yard,33.813811,-84.375741,1
+montgomery_ferry,Montgomery Ferry Drive,33.801635,-84.374329,1
+dutch_valley,Dutch Valley Road,33.791925,-84.370286,1
+tenth_monroe,10th Street/Monroe Drive,33.782267,-84.368589,1
+ponce,Ponce de Leon Avenue,33.773129,-84.364660,1
+ralph_mcgill,Ralph McGill Boulevard,33.767822,-84.361239,1
+highland,Highland Avenue,33.761518,-84.361650,1
+irwin,Irwin Street,33.757601,-84.365823,1
+krog,Krog Street/Hulsey,33.754297,-84.365654,1
+edgewood_spruce,Edgewood Avenue at Spruce Street,33.755403,-84.360736,1
+inman_park,Inman Park/Reynoldstown,33.757892,-84.353678,1
+wylie,Wylie Street,33.752473,-84.357219,1
+memorial,Memorial Drive,33.747112,-84.358357,1
+glenwood,Glenwood Avenue,33.738475,-84.358721,1
+boulevard,Boulevard,33.725884,-84.368678,1
+hill,Hill Street,33.724008,-84.378705,1
+milton,Milton Avenue,33.722937,-84.384967,1
+pryor,Pryor Road,33.719404,-84.393585,1
+metropolitan,Metropolitan,33.720292,-84.407819,1
+murphy_crossing,Murphy Crossing,33.727626,-84.416422,1
+lawton,Lawton Street,33.731423,-84.422038,1
+rda,Ralph David Abernathy Boulevard,33.738504,-84.432192,1
+langhorn_enota,Langhorn/Enota,33.745672,-84.431733,1
+mlk,Martin Luther King Jr. Drive,33.753417,-84.425846,1
+boone,Joseph E. Boone Boulevard,33.763724,-84.424005,1
+hollowell,Donald Lee Hollowell Parkway,33.774821,-84.426023,1
+marietta_south,Marietta Boulevard South,33.781820,-84.429670,1
+marietta_north,Marietta Boulevard North,33.791154,-84.429211,1
+howell_mill,Howell Mill Road,33.795637,-84.415456,1
+northside,Northside Drive,33.799114,-84.408039,1
+collier,Collier Road,33.809382,-84.398499,1
+peachtree,Peachtree Street North,33.812239,-84.392520,1
+cw_westview,Westview Drive,33.747089,-84.423145,1
+cw_lowery,Joseph E. Lowery Boulevard,33.746668,-84.417442,1
+cw_brawley,James P. Brawley Drive,33.749395,-84.412721,1
+cw_northside,Northside Drive at Atlanta Student Movement Boulevard,33.748897,-84.404530,1
+cw_nelson,Nelson Street,33.751185,-84.400084,1
+cw_sec,SEC District,33.755618,-84.398057,1
+cw_olympic,Centennial Olympic Park South,33.758511,-84.392835,1
+sc_olympic,Centennial Olympic Park,33.759531,-84.392002,1
+sc_luckie,Luckie Street at Cone Street,33.758138,-84.390357,1
+sc_park_place,Park Place,33.755084,-84.388259,1
+sc_hurt,Hurt Park,33.754519,-84.385346,1
+sc_sweet_auburn,Sweet Auburn Market,33.754426,-84.379936,1
+sc_hilliard,Edgewood Avenue at Hilliard Street,33.754418,-84.376493,1
+sc_king,King Historic District,33.755532,-84.375074,1
+sc_dobbs,Dobbs Plaza,33.755589,-84.378895,1
+sc_piedmont,Auburn Avenue at Piedmont Avenue,33.755565,-84.382111,1
+sc_woodruff,Woodruff Park,33.756074,-84.388258,1
+sc_peachtree_center,Peachtree Center,33.758148,-84.387595,1
+sc_carnegie,Carnegie Way at Ted Turner Drive,33.759669,-84.389618,1
+ce_boulevard,Edgewood Avenue at Boulevard,33.754328,-84.372275,1

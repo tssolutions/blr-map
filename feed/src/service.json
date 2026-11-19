@@ -1,0 +1,102 @@
+{
+  "agency": {
+    "agency_id": "BLR",
+    "agency_name": "Beltline Rail (proposed, not in service)",
+    "agency_url": "https://github.com/tssolutions/blr-map",
+    "agency_timezone": "America/New_York",
+    "agency_lang": "en"
+  },
+  "calendar": {
+    "service_id": "DAILY",
+    "start_date": "20260101",
+    "end_date": "20281231"
+  },
+  "first_time": "06:00:00",
+  "last_time": "24:30:00",
+  "headway_minutes": 20,
+  "run_time_anchor": {
+    "path": ["hollowell", "marietta_south", "marietta_north", "howell_mill", "northside", "collier", "peachtree", "armour"],
+    "seconds": 1230
+  },
+  "street_speed_mph": 9.0,
+  "street_segments": [
+    ["j_westview", "cw_westview"], ["cw_westview", "cw_lowery"], ["cw_lowery", "cw_brawley"],
+    ["cw_brawley", "cw_northside"], ["cw_northside", "cw_nelson"], ["cw_nelson", "cw_sec"],
+    ["cw_sec", "cw_olympic"], ["cw_olympic", "sc_olympic"],
+    ["sc_olympic", "sc_luckie"], ["sc_luckie", "sc_park_place"], ["sc_park_place", "sc_hurt"],
+    ["sc_hurt", "sc_sweet_auburn"], ["sc_sweet_auburn", "sc_hilliard"], ["sc_hilliard", "ce_boulevard"],
+    ["ce_boulevard", "sc_king"], ["sc_king", "sc_dobbs"], ["sc_dobbs", "sc_piedmont"],
+    ["sc_piedmont", "sc_woodruff"], ["sc_woodruff", "sc_peachtree_center"],
+    ["sc_peachtree_center", "sc_carnegie"], ["sc_carnegie", "sc_olympic"],
+    ["ce_boulevard", "j_randolph"], ["irwin", "j_randolph"], ["j_randolph", "krog"],
+    ["krog", "edgewood_spruce"], ["edgewood_spruce", "inman_park"], ["inman_park", "wylie"]
+  ],
+  "paths": {
+    "loop": [
+      "armour", "montgomery_ferry", "dutch_valley", "tenth_monroe", "ponce", "ralph_mcgill",
+      "highland", "irwin", "j_randolph", "krog", "edgewood_spruce", "inman_park", "wylie",
+      "memorial", "glenwood", "boulevard", "hill", "milton", "pryor", "metropolitan",
+      "murphy_crossing", "lawton", "rda", "langhorn_enota", "j_westview", "mlk", "boone",
+      "hollowell", "marietta_south", "marietta_north", "howell_mill", "northside", "collier",
+      "peachtree", "armour"
+    ],
+    "north_half": [
+      "j_westview", "mlk", "boone", "hollowell", "marietta_south", "marietta_north",
+      "howell_mill", "northside", "collier", "peachtree", "armour", "montgomery_ferry",
+      "dutch_valley", "tenth_monroe", "ponce", "ralph_mcgill", "highland", "irwin", "j_randolph"
+    ],
+    "south_half": [
+      "j_randolph", "krog", "edgewood_spruce", "inman_park", "wylie", "memorial", "glenwood",
+      "boulevard", "hill", "milton", "pryor", "metropolitan", "murphy_crossing", "lawton",
+      "rda", "langhorn_enota", "j_westview"
+    ],
+    "downtown_eastbound": [
+      "j_westview", "cw_westview", "cw_lowery", "cw_brawley", "cw_northside", "cw_nelson",
+      "cw_sec", "cw_olympic", "sc_olympic", "sc_luckie", "sc_park_place", "sc_hurt",
+      "sc_sweet_auburn", "sc_hilliard", "ce_boulevard", "j_randolph"
+    ],
+    "downtown_westbound": [
+      "j_randolph", "ce_boulevard", "sc_king", "sc_dobbs", "sc_piedmont", "sc_woodruff",
+      "sc_peachtree_center", "sc_carnegie", "sc_olympic", "cw_olympic", "cw_sec", "cw_nelson",
+      "cw_northside", "cw_brawley", "cw_lowery", "cw_westview", "j_westview"
+    ]
+  },
+  "routes": [
+    {
+      "route_id": "LOOP",
+      "route_short_name": "Loop",
+      "route_long_name": "Beltline Loop",
+      "route_color": "0E4C7A",
+      "route_text_color": "FFFFFF",
+      "terminal": "armour",
+      "directions": [
+        {"headsign": "Beltline Loop clockwise", "parts": ["loop"]},
+        {"headsign": "Beltline Loop counterclockwise", "parts": ["-loop"]}
+      ]
+    },
+    {
+      "route_id": "NORTH",
+      "route_short_name": "North",
+      "route_long_name": "Northern Loop",
+      "route_color": "E3262B",
+      "route_text_color": "FFFFFF",
+      "terminal": "armour",
+      "directions": [
+        {"headsign": "Northern Loop clockwise via Downtown", "parts": ["north_half", "downtown_westbound"]},
+        {"headsign": "Northern Loop counterclockwise via Downtown", "parts": ["downtown_eastbound", "-north_half"]}
+      ]
+    },
+    {
+      "route_id": "SOUTH",
+      "route_short_name": "South",
+      "route_long_name": "Southern Loop",
+      "route_color": "EDB61F",
+      "route_text_color": "000000",
+      "terminal": "murphy_crossing",
+      "directions": [
+        {"headsign": "Southern Loop clockwise via Downtown", "parts": ["downtown_eastbound", "south_half"]},
+        {"headsign": "Southern Loop counterclockwise via Downtown", "parts": ["-south_half", "downtown_westbound"]}
+      ]
+    }
+  ]
+}

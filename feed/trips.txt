@@ -1,0 +1,356 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,block_id,shape_id
+LOOP,DAILY,LOOP_0_044000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_050000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_052000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_054000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_060000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_062000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_064000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_070000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_072000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_074000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_080000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_082000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_084000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_090000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_092000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_094000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_100000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_102000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_104000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_110000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_112000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_114000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_120000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_122000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_124000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_130000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_132000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_134000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_140000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_142000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_144000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_150000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_152000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_154000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_160000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_162000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_164000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_170000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_172000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_174000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_180000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_182000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_184000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_190000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_192000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_194000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_200000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_202000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_204000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_210000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_212000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_214000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_220000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_222000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_224000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_0_230000,Beltline Loop clockwise,0,LOOP_0_4,LOOP_0
+LOOP,DAILY,LOOP_0_232000,Beltline Loop clockwise,0,LOOP_0_0,LOOP_0
+LOOP,DAILY,LOOP_0_234000,Beltline Loop clockwise,0,LOOP_0_1,LOOP_0
+LOOP,DAILY,LOOP_0_240000,Beltline Loop clockwise,0,LOOP_0_2,LOOP_0
+LOOP,DAILY,LOOP_0_242000,Beltline Loop clockwise,0,LOOP_0_3,LOOP_0
+LOOP,DAILY,LOOP_1_044000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_050000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_052000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_054000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_060000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_062000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_064000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_070000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_072000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_074000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_080000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_082000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_084000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_090000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_092000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_094000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_100000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_102000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_104000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_110000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_112000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_114000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_120000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_122000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_124000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_130000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_132000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_134000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_140000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_142000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_144000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_150000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_152000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_154000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_160000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_162000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_164000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_170000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_172000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_174000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_180000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_182000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_184000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_190000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_192000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_194000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_200000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_202000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_204000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_210000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_212000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_214000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_220000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_222000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_224000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+LOOP,DAILY,LOOP_1_230000,Beltline Loop counterclockwise,1,LOOP_1_4,LOOP_1
+LOOP,DAILY,LOOP_1_232000,Beltline Loop counterclockwise,1,LOOP_1_0,LOOP_1
+LOOP,DAILY,LOOP_1_234000,Beltline Loop counterclockwise,1,LOOP_1_1,LOOP_1
+LOOP,DAILY,LOOP_1_240000,Beltline Loop counterclockwise,1,LOOP_1_2,LOOP_1
+LOOP,DAILY,LOOP_1_242000,Beltline Loop counterclockwise,1,LOOP_1_3,LOOP_1
+NORTH,DAILY,NORTH_0_045400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_051400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_053400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_055400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_061400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_063400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_065400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_071400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_073400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_075400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_081400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_083400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_085400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_091400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_093400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_095400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_101400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_103400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_105400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_111400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_113400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_115400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_121400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_123400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_125400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_131400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_133400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_135400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_141400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_143400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_145400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_151400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_153400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_155400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_161400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_163400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_165400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_171400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_173400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_175400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_181400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_183400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_185400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_191400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_193400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_195400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_201400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_203400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_205400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_211400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_213400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_215400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_221400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_223400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_225400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_0_231400,Northern Loop clockwise via Downtown,0,NORTH_0_1,NORTH_0
+NORTH,DAILY,NORTH_0_233400,Northern Loop clockwise via Downtown,0,NORTH_0_2,NORTH_0
+NORTH,DAILY,NORTH_0_235400,Northern Loop clockwise via Downtown,0,NORTH_0_3,NORTH_0
+NORTH,DAILY,NORTH_0_241400,Northern Loop clockwise via Downtown,0,NORTH_0_0,NORTH_0
+NORTH,DAILY,NORTH_1_050500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_052500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_054500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_060500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_062500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_064500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_070500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_072500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_074500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_080500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_082500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_084500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_090500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_092500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_094500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_100500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_102500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_104500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_110500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_112500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_114500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_120500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_122500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_124500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_130500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_132500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_134500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_140500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_142500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_144500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_150500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_152500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_154500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_160500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_162500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_164500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_170500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_172500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_174500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_180500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_182500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_184500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_190500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_192500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_194500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_200500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_202500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_204500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_210500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_212500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_214500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_220500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_222500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_224500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_230500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+NORTH,DAILY,NORTH_1_232500,Northern Loop counterclockwise via Downtown,1,NORTH_1_2,NORTH_1
+NORTH,DAILY,NORTH_1_234500,Northern Loop counterclockwise via Downtown,1,NORTH_1_3,NORTH_1
+NORTH,DAILY,NORTH_1_240500,Northern Loop counterclockwise via Downtown,1,NORTH_1_0,NORTH_1
+NORTH,DAILY,NORTH_1_242500,Northern Loop counterclockwise via Downtown,1,NORTH_1_1,NORTH_1
+SOUTH,DAILY,SOUTH_0_045600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_051600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_053600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_055600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_061600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_063600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_065600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_071600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_073600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_075600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_081600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_083600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_085600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_091600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_093600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_095600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_101600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_103600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_105600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_111600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_113600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_115600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_121600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_123600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_125600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_131600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_133600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_135600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_141600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_143600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_145600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_151600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_153600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_155600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_161600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_163600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_165600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_171600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_173600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_175600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_181600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_183600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_185600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_191600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_193600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_195600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_201600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_203600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_205600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_211600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_213600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_215600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_221600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_223600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_225600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_0_231600,Southern Loop clockwise via Downtown,0,SOUTH_0_1,SOUTH_0
+SOUTH,DAILY,SOUTH_0_233600,Southern Loop clockwise via Downtown,0,SOUTH_0_2,SOUTH_0
+SOUTH,DAILY,SOUTH_0_235600,Southern Loop clockwise via Downtown,0,SOUTH_0_3,SOUTH_0
+SOUTH,DAILY,SOUTH_0_241600,Southern Loop clockwise via Downtown,0,SOUTH_0_0,SOUTH_0
+SOUTH,DAILY,SOUTH_1_051200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_053200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_055200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_061200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_063200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_065200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_071200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_073200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_075200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_081200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_083200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_085200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_091200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_093200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_095200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_101200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_103200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_105200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_111200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_113200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_115200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_121200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_123200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_125200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_131200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_133200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_135200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_141200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_143200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_145200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_151200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_153200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_155200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_161200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_163200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_165200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_171200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_173200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_175200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_181200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_183200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_185200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_191200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_193200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_195200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_201200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_203200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_205200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_211200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_213200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_215200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_221200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_223200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_225200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1
+SOUTH,DAILY,SOUTH_1_231200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_1,SOUTH_1
+SOUTH,DAILY,SOUTH_1_233200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_2,SOUTH_1
+SOUTH,DAILY,SOUTH_1_235200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_3,SOUTH_1
+SOUTH,DAILY,SOUTH_1_241200,Southern Loop counterclockwise via Downtown,1,SOUTH_1_0,SOUTH_1

@@ -1,0 +1,4 @@
+route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color
+LOOP,BLR,Loop,Beltline Loop,0,0E4C7A,FFFFFF
+NORTH,BLR,North,Northern Loop,0,E3262B,FFFFFF
+SOUTH,BLR,South,Southern Loop,0,EDB61F,000000
