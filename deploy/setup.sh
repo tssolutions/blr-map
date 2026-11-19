@@ -5,9 +5,9 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-if ! command -v caddy > /dev/null || ! command -v rsync > /dev/null; then
+if ! command -v caddy > /dev/null || ! command -v rsync > /dev/null || ! command -v curl > /dev/null; then
   apt-get update -q
-  apt-get install -y -q caddy rsync ca-certificates
+  apt-get install -y -q caddy rsync ca-certificates curl
 fi
 
 # OTP runs as this user. It owns no files; root owns /opt/blr-map.

@@ -35,13 +35,16 @@ ssh "$HOST" 'sudo systemctl daemon-reload &&
   sudo systemctl reload-or-restart caddy'
 
 echo "Waiting for OTP to load the graph"
-for _ in $(seq 1 60); do
-  if curl -sf -o /dev/null "http://$HOST:8000/otp/gtfs/v1" \
-      -H 'Content-Type: application/json' -d '{"query":"{feeds{feedId}}"}'; then
-    echo "The app answers at http://$HOST:8000"
-    exit 0
-  fi
-  sleep 3
-done
+# The check runs on the container. A firewall between this machine and the
+# container can block port 8000.
+if ssh "$HOST" 'for _ in $(seq 1 60); do
+    curl -sf -o /dev/null http://127.0.0.1:8000/otp/gtfs/v1 \
+      -H "Content-Type: application/json" -d "{\"query\":\"{feeds{feedId}}\"}" && exit 0
+    sleep 3
+  done
+  exit 1'; then
+  echo "The app answers on port 8000 of $HOST"
+  exit 0
+fi
 echo "OTP did not answer in 3 minutes. Read: ssh $HOST sudo journalctl -u blr-otp -n 50" >&2
 exit 1
