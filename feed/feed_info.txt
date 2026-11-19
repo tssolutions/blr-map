@@ -1,2 +1,2 @@
-feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date
-blr-map project,https://github.com/tssolutions/blr-map,en,20260101,20281231
+feed_id,feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date
+BLR,blr-map project,https://github.com/tssolutions/blr-map,en,20260101,20281231

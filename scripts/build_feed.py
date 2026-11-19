@@ -5,7 +5,8 @@ Inputs:
   feed/src/segments.geojson   the track line between each pair of adjacent stops
   feed/src/service.json       routes, hours, headway, and speed rules
 
-Outputs: the GTFS text files in feed/, and build/beltline-gtfs.zip for OTP.
+Outputs: the GTFS text files in feed/, build/beltline-gtfs.zip for OTP, and
+app/data/beltline.geojson, which the app draws on its map.
 
 Beltline rail does not exist. feed/ASSUMPTIONS.md lists each invented value.
 
@@ -98,6 +99,7 @@ def main():
     # (stop, next stop), the seconds after each headway slot at which a train
     # of an earlier route leaves that stop toward that next stop.
     phases = {}
+    map_features, served = [], {node: set() for node in nodes}
     for route in service["routes"]:
         rid = route["route_id"]
         routes_out.append([rid, service["agency"]["agency_id"], route["route_short_name"],
@@ -123,6 +125,17 @@ def main():
             shape_id = f"{rid}_{d}"
             for seq, ((lon, lat), sd) in enumerate(shape, 1):
                 shapes_out.append([shape_id, f"{lat:.6f}", f"{lon:.6f}", seq, round(sd)])
+            # The app offsets each route to one side of the track line. Both
+            # directions of a route must thus have the same point order.
+            line = [list(p) for p, _ in shape]
+            map_features.append({
+                "type": "Feature",
+                "properties": {"kind": "route", "route_id": rid, "name": route["route_long_name"],
+                               "color": "#" + route["route_color"]},
+                "geometry": {"type": "LineString", "coordinates": line if d == 0 else line[::-1]},
+            })
+            for node, _, _ in lap:
+                served[node].add(route["route_long_name"])
 
             # Choose the minute at which this route leaves its terminal. The
             # choice makes the smallest gap to a train of another route, on any
@@ -175,8 +188,10 @@ def main():
 
     a, c = service["agency"], service["calendar"]
     write("agency.txt", list(a), [list(a.values())])
-    write("feed_info.txt", ["feed_publisher_name", "feed_publisher_url", "feed_lang", "feed_start_date", "feed_end_date"],
-          [["blr-map project", a["agency_url"], "en", c["start_date"], c["end_date"]]])
+    # feed_id is not a GTFS field. OTP reads it and uses it as the prefix of each id.
+    write("feed_info.txt", ["feed_id", "feed_publisher_name", "feed_publisher_url", "feed_lang",
+                            "feed_start_date", "feed_end_date"],
+          [[a["agency_id"], "blr-map project", a["agency_url"], "en", c["start_date"], c["end_date"]]])
     write("calendar.txt", ["service_id", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
                            "sunday", "start_date", "end_date"],
           [[service_id, 1, 1, 1, 1, 1, 1, 1, c["start_date"], c["end_date"]]])
@@ -189,6 +204,21 @@ def main():
                              "shape_dist_traveled"], times_out)
     write("shapes.txt", ["shape_id", "shape_pt_lat", "shape_pt_lon", "shape_pt_sequence",
                          "shape_dist_traveled"], shapes_out)
+
+    for node, r in nodes.items():
+        if r["kind"] != "J":
+            map_features.append({
+                "type": "Feature",
+                "properties": {"kind": "stop", "stop_id": node, "name": r["stop_name"],
+                               "routes": ", ".join(sorted(served[node]))},
+                "geometry": {"type": "Point", "coordinates": [float(r["stop_lon"]), float(r["stop_lat"])]},
+            })
+    app_data = ROOT / "app" / "data"
+    app_data.mkdir(parents=True, exist_ok=True)
+    with open(app_data / "beltline.geojson", "w") as f:
+        f.write('{"type": "FeatureCollection", "features": [\n')
+        f.write(",\n".join(json.dumps(ft) for ft in map_features))
+        f.write("\n]}\n")
 
     names = ["agency.txt", "feed_info.txt", "calendar.txt", "stops.txt", "routes.txt", "trips.txt",
              "stop_times.txt", "shapes.txt"]
