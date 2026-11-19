@@ -1,0 +1,19 @@
+# Web server inside the container that runs the app: /etc/caddy/Caddyfile.
+# It serves plain HTTP on port 8000. A reverse proxy in front of it ends TLS.
+
+:8000 {
+	root * /opt/blr-map/app
+	encode zstd gzip
+
+	# Only the trip-plan API goes to OTP. OTP also has a debug page and other
+	# APIs, and those stay on the loopback address.
+	handle /otp/gtfs/v1 {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /otp/* {
+		respond 404
+	}
+	handle {
+		file_server
+	}
+}

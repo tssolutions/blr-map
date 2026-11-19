@@ -1,0 +1,22 @@
+[Unit]
+Description=OpenTripPlanner for the Beltline Rail Map
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=blr
+Group=blr
+WorkingDirectory=/opt/blr-map
+# The graph of metro Atlanta ran with a heap of 1500 MB in a test. Raise the
+# heap, and the memory of the container, if the graph grows.
+ExecStart=/opt/blr-map/jdk/bin/java -Xmx1400m -jar /opt/blr-map/otp.jar \
+    --load --serve --bindAddress 127.0.0.1 --port 8080 /opt/blr-map/graph
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

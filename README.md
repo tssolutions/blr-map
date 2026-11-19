@@ -71,6 +71,30 @@ these three directories.
 To see a trip that uses Beltline rail, set the start to "Ponce City Market"
 and the end to "Pittsburgh Yards", and select a time in the day.
 
+## Deploy to a container
+
+`deploy/deploy.sh` copies the app, OTP, the JDK, and the built graph to a
+Debian container, and starts two services there:
+
+- `blr-otp`: OTP on the loopback address, port 8080.
+- `caddy`: the app on port 8000. It passes only the trip-plan API to OTP.
+
+The container does not build the graph. Build it on this machine first
+(steps 1 to 3 above).
+
+1. Make sure that `ssh <host>` logs in to the container and that `sudo`
+   needs no password there.
+2. Run the script. The default host is `blr-map`.
+
+   ```bash
+   deploy/deploy.sh
+   ```
+
+3. Put a reverse proxy with TLS in front of port 8000. The app needs HTTPS
+   to install as an app on a phone.
+
+Run the script again after each change to the app, the feed, or the graph.
+
 ## Change the Beltline feed
 
 The files in `feed/src/` are the source of the feed.
@@ -99,6 +123,7 @@ over both files.
 | `scripts/` | The scripts that download the data, build the feed, and build the graph. |
 | `otp/` | The OTP configuration files. |
 | `app/` | The progressive web app. `app/config.js` names each outside service. |
+| `deploy/` | The files that put the app on a container: a Caddyfile, a systemd unit, and two scripts. |
 
 ## Outside services
 
@@ -120,7 +145,8 @@ public app.
 - The app has no live arrivals.
 - The app needs WebGL for the map. Without WebGL, it shows the trip list
   only.
-- No host is set up. `scripts/dev_server.py` is for development only.
+- `scripts/dev_server.py` is for development only. Use `deploy/` for a
+  host.
 - Nobody read the terms of use for the MARTA data feeds for this project.
   Read them before the app becomes public.
 
