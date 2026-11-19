@@ -1,0 +1,132 @@
+# Beltline Rail Map
+
+A map app that gives transit directions around Atlanta as if Beltline rail
+existed.
+
+**Beltline rail is a proposal. It is not in service.** The routes and the
+stops come from the Beltline Transit Study by Atlanta Beltline, Inc. The
+timetable is invented. [`feed/ASSUMPTIONS.md`](feed/ASSUMPTIONS.md) lists
+each invented value.
+
+This project has no connection to Atlanta Beltline, Inc. or to MARTA.
+
+## How it works
+
+1. `feed/` is a GTFS feed for Beltline rail: three routes, 52 stops, and a
+   train on each route every 20 minutes from 6:00 a.m. to 12:30 a.m.
+2. OpenTripPlanner (OTP) builds one graph from that feed, the MARTA GTFS
+   feed, and the OpenStreetMap streets of metro Atlanta.
+3. `app/` is a progressive web app. It shows a map, searches for addresses,
+   and asks OTP for trip options.
+
+## Requirements
+
+- Linux on x86-64, with `bash`, `curl`, and Python 3. The scripts ran with
+  Python 3.14.
+- [`uv`](https://docs.astral.sh/uv/), which runs one Python script that
+  needs a package.
+- Approximately 1.1 GB of disk space.
+- Memory: the graph build runs with a heap limit of 8 GB and the server with
+  4 GB. The real need is not measured.
+
+The scripts install nothing on the system. They put the JDK and OTP in
+`.tools/`, the downloads in `data/`, and the graph in `build/`. Git ignores
+these three directories.
+
+## Run the app
+
+1. Download the JDK and OTP (approximately 330 MB).
+
+   ```bash
+   scripts/fetch_tools.sh
+   ```
+
+2. Download the MARTA feed and the OpenStreetMap data (approximately
+   380 MB).
+
+   ```bash
+   scripts/fetch_data.sh
+   ```
+
+3. Build the graph. This step also builds and checks the Beltline feed.
+
+   ```bash
+   scripts/build_graph.sh
+   ```
+
+4. Start OTP. Keep it open.
+
+   ```bash
+   scripts/run_otp.sh
+   ```
+
+5. In a second terminal, start the app.
+
+   ```bash
+   python3 scripts/dev_server.py
+   ```
+
+6. Open `http://localhost:8000` in a browser.
+
+To see a trip that uses Beltline rail, set the start to "Ponce City Market"
+and the end to "Pittsburgh Yards", and select a time in the day.
+
+## Change the Beltline feed
+
+The files in `feed/src/` are the source of the feed.
+
+| File | Contents |
+|---|---|
+| `stops.csv` | The stop names and positions. |
+| `segments.geojson` | The track line between each pair of adjacent stops. |
+| `service.json` | The routes, the hours, the headway, and the speed rules. |
+| `infill.csv` | The proposed infill stations on MARTA rail. |
+
+1. Edit a file in `feed/src/`.
+2. Run `python3 scripts/build_feed.py`.
+3. Run `python3 scripts/check_feed.py`.
+4. Run `scripts/build_graph.sh`, then start OTP again.
+
+`scripts/trace_abi_map.py` made `stops.csv` and `segments.geojson` from a
+map in the study. Run it again only to start over from that map. It writes
+over both files.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `feed/` | The Beltline rail GTFS files, their source, and the assumptions. |
+| `scripts/` | The scripts that download the data, build the feed, and build the graph. |
+| `otp/` | The OTP configuration files. |
+| `app/` | The progressive web app. `app/config.js` names each outside service. |
+
+## Outside services
+
+The app sends requests to two services that are not part of this project.
+`app/config.js` sets both.
+
+- **Map tiles:** OpenFreeMap.
+- **Address search:** the public Photon server at `photon.komoot.io`. The app
+  sends the text that a user types to this server.
+
+These two are defaults for development. They are not a decision for a
+public app.
+
+## Limits
+
+- The MARTA feed in `data/` has an end date. Trips after that date do not
+  use MARTA. Delete `data/marta/` and run steps 2 and 3 again to get a new
+  feed.
+- The app has no live arrivals.
+- The app needs WebGL for the map. Without WebGL, it shows the trip list
+  only.
+- No host is set up. `scripts/dev_server.py` is for development only.
+- Nobody read the terms of use for the MARTA data feeds for this project.
+  Read them before the app becomes public.
+
+## Data credits
+
+- Routes and stops: Beltline Transit Study, Atlanta Beltline, Inc.
+- Transit schedules: Metropolitan Atlanta Rapid Transit Authority.
+- Streets and map: OpenStreetMap contributors.
+- Map library: MapLibre GL JS (BSD 3-Clause; see `app/vendor/`).
