@@ -24,7 +24,7 @@ fi
 
 if [ ! -f "$DATA/osm/atlanta.osm.pbf" ]; then
   echo "Cutting out metro Atlanta"
-  uv run -q --no-project --with osmium python "$ROOT/scripts/extract_osm.py" \
+  uv run -q --no-project --with osmium==4.3.2 python "$ROOT/scripts/extract_osm.py" \
     "$DATA/osm/georgia-latest.osm.pbf" "$DATA/osm/atlanta.osm.pbf"
 fi
 ls -l "$DATA/marta" "$DATA/osm"

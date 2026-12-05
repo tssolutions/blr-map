@@ -4,7 +4,7 @@ OTP needs only the ways that people can walk or drive on, the platforms, and
 the turn restrictions. The Georgia file is too large for OTP on a small
 machine, so this script keeps those objects inside a bounding box.
 
-Run with:  uv run --with osmium scripts/extract_osm.py IN.osm.pbf OUT.osm.pbf
+Run with:  uv run --with osmium==4.3.2 scripts/extract_osm.py IN.osm.pbf OUT.osm.pbf
 """
 import sys
 

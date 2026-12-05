@@ -19,7 +19,8 @@ plain text that a person can correct by hand, which is the reason they are
 in git. Run this script again only to start over from the map.
 
 Run with:
-  uv run --no-project --with numpy --with scipy --with scikit-image --with pillow \
+  uv run --no-project --with numpy==2.5.5 --with scipy==1.18.1 \
+    --with scikit-image==0.26.0 --with pillow==13.0.0 \
     python scripts/trace_abi_map.py MAP.png data/marta/google_transit.zip
 """
 import csv
