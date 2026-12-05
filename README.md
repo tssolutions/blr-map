@@ -17,7 +17,10 @@ This project has no connection to Atlanta Beltline, Inc. or to MARTA.
 2. OpenTripPlanner (OTP) builds one graph from that feed, the MARTA GTFS
    feed, and the OpenStreetMap streets of metro Atlanta.
 3. `app/` is a progressive web app. It shows a map, searches for addresses,
-   and asks OTP for trip options.
+   and asks for trip options.
+4. `scripts/plan_filter.py` is between the app and OTP. The app sends a
+   start, an end, and a time. The filter checks these values and sends OTP
+   one fixed query. No other request gets to OTP.
 
 ## Requirements
 
@@ -73,11 +76,14 @@ and the end to "Pittsburgh Yards", and select a time in the day.
 
 ## Deploy to a container
 
-`deploy/deploy.sh` copies the app, OTP, the JDK, and the built graph to a
-Debian container, and starts two services there:
+`deploy/deploy.sh` copies the app, the plan filter, OTP, the JDK, and the
+built graph to a Debian container, and starts three services there:
 
 - `blr-otp`: OTP on the loopback address, port 8080.
-- `caddy`: the app on port 8000. It passes only the trip-plan API to OTP.
+- `blr-plan`: the plan filter on the loopback address, port 8081. It runs
+  with the `python3` package of Debian.
+- `caddy`: the app on port 8000. It passes trip-plan requests to the plan
+  filter. It passes no request to OTP.
 
 The container does not build the graph. Build it on this machine first
 (steps 1 to 3 above).
@@ -115,15 +121,26 @@ The files in `feed/src/` are the source of the feed.
 map in the study. Run it again only to start over from that map. It writes
 over both files.
 
+## Change the trip query
+
+The plan filter sends OTP one query only: `PLAN_QUERY` in
+`scripts/plan_filter.py`. The filter refuses each request that is not a
+start, an end, and a time.
+
+1. Edit `PLAN_QUERY` in `scripts/plan_filter.py`.
+2. Edit the code in `app/app.js` that reads the answer.
+3. Run `python3 scripts/test_plan_filter.py`.
+4. Start the app again.
+
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `feed/` | The Beltline rail GTFS files, their source, and the assumptions. |
-| `scripts/` | The scripts that download the data, build the feed, and build the graph. |
+| `scripts/` | The scripts that download the data, build the feed, and build the graph. Also the plan filter and the development server. |
 | `otp/` | The OTP configuration files. |
 | `app/` | The progressive web app. `app/config.js` names each outside service. |
-| `deploy/` | The files that put the app on a container: a Caddyfile, a systemd unit, and two scripts. |
+| `deploy/` | The files that put the app on a container: a Caddyfile, two systemd units, and two scripts. |
 
 ## Outside services
 
@@ -156,6 +173,9 @@ public app.
   only.
 - `scripts/dev_server.py` is for development only. Use `deploy/` for a
   host.
+- The plan filter lets OTP work on 4 requests at one time and refuses the
+  rest with status 503. It has no limit for each address. Put a rate limit
+  in front of a public host.
 - Nobody read the terms of use for the MARTA data feeds for this project.
   Read them before the app becomes public.
 

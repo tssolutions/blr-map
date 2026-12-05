@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Copy the app, OTP, the JDK, and the built graph to the container that serves
-# them, and start the services there. Run this on the machine that built the
-# graph, as a user who can log in to the container and use sudo with no
-# password.
+# Copy the app, the plan filter, OTP, the JDK, and the built graph to the
+# container that serves them, and start the services there. Run this on the
+# machine that built the graph, as a user who can log in to the container and
+# use sudo with no password.
 #
 # Usage: deploy/deploy.sh [host]     The default host is blr-map.
 set -euo pipefail
@@ -23,23 +23,27 @@ copy() {
   rsync -a --delete --chown=root:root --rsync-path="sudo rsync" "$@"
 }
 copy "$ROOT/app/" "$HOST:/opt/blr-map/app/"
+copy "$ROOT/scripts/plan_filter.py" "$HOST:/opt/blr-map/plan_filter.py"
 copy "$ROOT/.tools/jdk/" "$HOST:/opt/blr-map/jdk/"
 copy "$ROOT/.tools/otp.jar" "$HOST:/opt/blr-map/otp.jar"
 copy "$ROOT/build/otp/graph.obj" "$ROOT/otp/router-config.json" "$HOST:/opt/blr-map/graph/"
 copy "$ROOT/deploy/Caddyfile" "$HOST:/etc/caddy/Caddyfile"
 copy "$ROOT/deploy/blr-otp.service" "$HOST:/etc/systemd/system/blr-otp.service"
+copy "$ROOT/deploy/blr-plan.service" "$HOST:/etc/systemd/system/blr-plan.service"
 
 ssh "$HOST" 'sudo systemctl daemon-reload &&
-  sudo systemctl enable -q blr-otp caddy &&
-  sudo systemctl restart blr-otp &&
+  sudo systemctl enable -q blr-otp blr-plan caddy &&
+  sudo systemctl restart blr-otp blr-plan &&
   sudo systemctl reload-or-restart caddy'
 
 echo "Waiting for OTP to load the graph"
 # The check runs on the container. A firewall between this machine and the
-# container can block port 8000.
+# container can block port 8000. It asks for one trip through the web server
+# and the plan filter. The filter answers 502 until OTP is ready.
 if ssh "$HOST" 'for _ in $(seq 1 60); do
-    curl -sf -o /dev/null http://127.0.0.1:8000/otp/gtfs/v1 \
-      -H "Content-Type: application/json" -d "{\"query\":\"{feeds{feedId}}\"}" && exit 0
+    curl -sf -o /dev/null http://127.0.0.1:8000/otp/plan \
+      -H "Content-Type: application/json" \
+      -d "{\"from\":{\"label\":\"A\",\"lat\":33.7726,\"lon\":-84.3655},\"to\":{\"label\":\"B\",\"lat\":33.7284,\"lon\":-84.404},\"time\":\"$(date +%Y-%m-%dT%H:%M:%S%:z)\"}" && exit 0
     sleep 3
   done
   exit 1'; then

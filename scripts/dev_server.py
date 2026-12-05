@@ -1,53 +1,33 @@
-"""Serve the app and pass /otp/ requests to the local OTP server.
+"""Serve the app and answer its trip-plan requests through scripts/plan_filter.py.
 
-The app and the OTP API then have the same origin, as they will have behind
-a reverse proxy on a real host. For development only.
+The app and the trip-plan path then have the same origin, and the same
+filter checks each request, as on a real host. The filter asks the local
+OTP server. For development only.
 
 Run with:  python3 scripts/dev_server.py [port]
 """
 import sys
-import urllib.error
-import urllib.request
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import plan_filter
+
 APP = Path(__file__).resolve().parent.parent / "app"
 OTP = "http://localhost:8080"
+PLAN = plan_filter.Filter(OTP + "/otp/gtfs/v1")
 
 
 class Handler(SimpleHTTPRequestHandler):
-    def proxy(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        request = urllib.request.Request(
-            OTP + self.path,
-            data=self.rfile.read(length) if length else None,
-            method=self.command,
-            headers={k: v for k, v in self.headers.items() if k.lower() in ("content-type", "accept")},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                status, body = response.status, response.read()
-                content_type = response.headers.get("Content-Type", "application/json")
-        except urllib.error.HTTPError as e:
-            status, body, content_type = e.code, e.read(), e.headers.get("Content-Type", "text/plain")
-        except OSError as e:
-            status, body, content_type = 502, f"OTP is not reachable at {OTP}: {e}".encode(), "text/plain"
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
     def do_GET(self):
         if self.path.startswith("/otp/"):
-            self.proxy()
+            plan_filter.respond(self, PLAN)
         else:
             super().do_GET()
 
     def do_POST(self):
         if self.path.startswith("/otp/"):
-            self.proxy()
+            plan_filter.respond(self, PLAN)
         else:
             self.send_error(405)
 

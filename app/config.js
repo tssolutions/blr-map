@@ -2,9 +2,9 @@
 // in deploy/Caddyfile also names the hosts of the map tiles and the address
 // search: change them there too.
 window.BLR_CONFIG = {
-  // The OTP GraphQL API. The path has the same origin as the app, so the web
-  // server must pass /otp/ to the OTP server.
-  otpUrl: "/otp/gtfs/v1",
+  // The trip-plan path. It has the same origin as the app. The web server
+  // passes it to scripts/plan_filter.py, and the filter asks OTP.
+  planUrl: "/otp/plan",
   // Vector map style. OpenFreeMap needs no key.
   mapStyle: "https://tiles.openfreemap.org/styles/positron",
   mapFont: "Noto Sans Regular",

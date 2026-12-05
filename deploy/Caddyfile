@@ -15,14 +15,15 @@
 		Referrer-Policy no-referrer
 	}
 
-	# Only the trip-plan API goes to OTP. OTP also has a debug page and other
-	# APIs, and those stay on the loopback address.
-	handle /otp/gtfs/v1 {
-		# The request of the app is less than 2 KB.
+	# No request goes to OTP directly. A trip-plan request goes to the plan
+	# filter (blr-plan.service), which sends OTP one fixed query. OTP, its
+	# debug page, and its APIs stay on the loopback address.
+	handle /otp/plan {
+		# The request of the app is less than 1 KB. The filter has the same limit.
 		request_body {
-			max_size 16KB
+			max_size 4KB
 		}
-		reverse_proxy 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8081
 	}
 	handle /otp/* {
 		respond 404

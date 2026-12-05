@@ -395,26 +395,9 @@
 
   // ---------------------------------------------------------------- trip plan
 
-  const PLAN_QUERY = `
-    query Plan($origin: PlanLabeledLocationInput!, $destination: PlanLabeledLocationInput!, $time: OffsetDateTime!) {
-      planConnection(origin: $origin, destination: $destination, dateTime: { earliestDeparture: $time }, first: 5) {
-        routingErrors { code description }
-        edges {
-          node {
-            start end duration walkDistance numberOfTransfers
-            legs {
-              mode duration distance headsign transitLeg interlineWithPreviousLeg
-              start { scheduledTime }
-              end { scheduledTime }
-              from { name lat lon }
-              to { name lat lon }
-              route { gtfsId shortName longName color textColor agency { name } }
-              legGeometry { points }
-            }
-          }
-        }
-      }
-    }`;
+  // The app sends a start, an end, and a time. scripts/plan_filter.py puts them
+  // into the query that OTP answers (PLAN_QUERY). The code below reads the
+  // fields of that query, so change both files together.
 
   const ROUTING_MESSAGES = {
     OUTSIDE_BOUNDS: "The start or the end is outside the area that this app covers.",
@@ -492,18 +475,17 @@
     const when = $("#when-mode").value === "at" && $("#when-time").value
       ? fromLocalInput($("#when-time").value)
       : new Date();
-    const place = (p) => ({ label: p.label, location: { coordinate: { latitude: p.lat, longitude: p.lon } } });
+    // The plan filter refuses a label of more than 200 characters. Array.from
+    // makes the cut between characters, also for a character of two code units.
+    const place = (p) => ({ label: Array.from(String(p.label)).slice(0, 200).join(""), lat: p.lat, lon: p.lon });
 
     $("#go").disabled = true;
     setStatus("Looking for trips…");
     try {
-      const response = await fetch(cfg.otpUrl, {
+      const response = await fetch(cfg.planUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: PLAN_QUERY,
-          variables: { origin: place(state.from), destination: place(state.to), time: toOffsetIso(when) },
-        }),
+        body: JSON.stringify({ from: place(state.from), to: place(state.to), time: toOffsetIso(when) }),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();

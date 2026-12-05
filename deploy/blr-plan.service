@@ -1,0 +1,19 @@
+[Unit]
+Description=Trip-plan filter for the Beltline Rail Map
+After=network.target
+
+[Service]
+User=blr
+Group=blr
+# The filter listens on 127.0.0.1:8081 and asks OTP on 127.0.0.1:8080.
+# -I: Python ignores its environment variables and the user site directory.
+ExecStart=/usr/bin/python3 -I /opt/blr-map/plan_filter.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
