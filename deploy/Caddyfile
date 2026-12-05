@@ -8,6 +8,10 @@
 	# Only the trip-plan API goes to OTP. OTP also has a debug page and other
 	# APIs, and those stay on the loopback address.
 	handle /otp/gtfs/v1 {
+		# The request of the app is less than 2 KB.
+		request_body {
+			max_size 16KB
+		}
 		reverse_proxy 127.0.0.1:8080
 	}
 	handle /otp/* {
