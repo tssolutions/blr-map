@@ -134,7 +134,14 @@ too.
 
 - **Map tiles:** OpenFreeMap.
 - **Address search:** the public Photon server at `photon.komoot.io`. The app
-  sends the text that a user types to this server.
+  sends these data to this server:
+  - the text that a user types in the start field or the end field;
+  - the coordinates of each point that a user clicks on the map, unless the
+    point is a Beltline rail stop;
+  - the new coordinates of a pin, each time a user moves the pin.
+
+Each request also gives the IP address of the user to the service. The app
+shows no notice about these requests.
 
 These two are defaults for development. They are not a decision for a
 public app.
