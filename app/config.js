@@ -1,4 +1,6 @@
-// Settings for the app. Change the services here; no other file names them.
+// Settings for the app. Change the services here. The Content-Security-Policy
+// in deploy/Caddyfile also names the hosts of the map tiles and the address
+// search: change them there too.
 window.BLR_CONFIG = {
   // The OTP GraphQL API. The path has the same origin as the app, so the web
   // server must pass /otp/ to the OTP server.

@@ -128,7 +128,9 @@ over both files.
 ## Outside services
 
 The app sends requests to two services that are not part of this project.
-`app/config.js` sets both.
+`app/config.js` sets both. The Content-Security-Policy in `deploy/Caddyfile`
+permits these two hosts only. If you change a service, change the policy
+too.
 
 - **Map tiles:** OpenFreeMap.
 - **Address search:** the public Photon server at `photon.komoot.io`. The app
