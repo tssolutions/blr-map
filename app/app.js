@@ -544,7 +544,7 @@
             el("span", { class: "itin-dur" }, duration(itinerary.duration))),
           el("div", { class: "chips" }, chips),
           el("div", { class: "itin-meta" }, meta, " ",
-            itinerary.usesBeltline ? el("span", { class: "tag" }, "Uses proposed rail") : null)));
+            itinerary.usesBeltline ? el("span", { class: "tag" }, "Uses Beltline Rail 😍") : null)));
     }));
   }
 
