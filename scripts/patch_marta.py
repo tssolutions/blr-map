@@ -1,4 +1,6 @@
-"""Add the four proposed infill stations to a copy of the MARTA GTFS file.
+"""Prepare a copy of the MARTA GTFS file for the OTP graph.
+
+The copy has two changes: four more stations, and a later end date.
 
 MARTA trains do not stop at these stations today. The Beltline Transit Study
 proposes them as the transfer points between Beltline rail and MARTA rail.
@@ -9,10 +11,16 @@ The time at the infill stop is in proportion to its distance between the two
 stations. The later stops keep their times, so the patch ignores the time
 that one more stop costs a real train.
 
+A MARTA file is valid for a few months. After its end date, OTP finds no
+MARTA trip at all. The copy moves the end date to the end date of the
+Beltline service in feed/src/service.json, so the last known MARTA timetable
+continues. The dates in calendar_dates.txt (holidays) stay as they are.
+
 Run with:  python3 scripts/patch_marta.py
 """
 import csv
 import io
+import json
 import math
 import zipfile
 from collections import defaultdict
@@ -53,9 +61,27 @@ def metres(a, b):
     return math.hypot((a[1] - b[1]) * 111320 * k, (a[0] - b[0]) * 110950)
 
 
+def extend(calendar, end_date):
+    """Move the end of each service that is valid to the end of the file.
+
+    calendar: the rows of calendar.txt, which the function changes.
+    end_date: the new end date, as YYYYMMDD.
+    A service that ends before the others keeps its end date, because the
+    same file has the service that replaces it.
+    Returns the end date that the file had.
+    """
+    last = max(row["end_date"] for row in calendar)
+    for row in calendar:
+        if row["end_date"] == last:
+            row["end_date"] = max(last, end_date)
+    return last
+
+
 def main():
     with open(ROOT / "feed" / "src" / "infill.csv", newline="") as f:
         infill = list(csv.DictReader(f))
+    with open(ROOT / "feed" / "src" / "service.json") as f:
+        end_date = json.load(f)["calendar"]["end_date"]
     DST.parent.mkdir(parents=True, exist_ok=True)
 
     with zipfile.ZipFile(SRC) as zin, zipfile.ZipFile(DST, "w", zipfile.ZIP_DEFLATED) as zout:
@@ -124,9 +150,12 @@ def main():
                     w.writerow(row)
         zout.writestr("stop_times.txt", buf.getvalue())
         dump(zout, "stops.txt", stop_header, stops)
+        calendar_header, calendar = read(zin, "calendar.txt")
+        marta_end = extend(calendar, end_date)
+        dump(zout, "calendar.txt", calendar_header, calendar)
 
         for name in zin.namelist():
-            if name not in ("stops.txt", "stop_times.txt", "feed_info.txt"):
+            if name not in ("stops.txt", "stop_times.txt", "calendar.txt", "feed_info.txt"):
                 zout.writestr(name, zin.read(name))
         # OTP takes the feed id from feed_info.txt. The MARTA file has none.
         zout.writestr("feed_info.txt",
@@ -137,6 +166,7 @@ def main():
         print(f"{row['stop_name']}: {added[row['stop_id']]} train calls added")
         if not added[row["stop_id"]]:
             raise SystemExit(f"no train passes {row['stop_id']}; check the station names in infill.csv")
+    print(f"MARTA timetable: end date {marta_end} moved to {end_date}")
     print(f"wrote {DST}")
 
 

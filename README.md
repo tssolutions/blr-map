@@ -121,6 +121,20 @@ The files in `feed/src/` are the source of the feed.
 map in the study. Run it again only to start over from that map. It writes
 over both files.
 
+## Update the MARTA timetable
+
+A MARTA file is valid for a few months. `scripts/patch_marta.py` moves its
+end date to the end date in `feed/src/service.json`, so the app continues to
+use the last timetable that you downloaded. After the original end date, the
+MARTA times can be different from the real times, and holidays have normal
+service.
+
+To get the current timetable:
+
+1. Delete `data/marta/`.
+2. Run `scripts/fetch_data.sh`.
+3. Run `scripts/build_graph.sh`, then start OTP again.
+
 ## Change the trip query
 
 The plan filter sends OTP one query only: `PLAN_QUERY` in
@@ -165,9 +179,10 @@ public app.
 
 ## Limits
 
-- The MARTA feed in `data/` has an end date. Trips after that date do not
-  use MARTA. Delete `data/marta/` and run steps 2 and 3 again to get a new
-  feed.
+- The MARTA times are correct only until the original end date of the MARTA
+  file. See "Update the MARTA timetable".
+- Trips after 2028-12-31 have no timetable. The end date is in
+  `feed/src/service.json`.
 - The app has no live arrivals.
 - The app needs WebGL for the map. Without WebGL, it shows the trip list
   only.
