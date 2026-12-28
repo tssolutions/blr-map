@@ -145,6 +145,14 @@ button:focus-visible {
 .suggestions li[aria-selected="true"],
 .suggestions li:hover { background: var(--wash); }
 
+.suggestions li.note,
+.suggestions li.note:hover {
+  background: none;
+  color: var(--ink-soft);
+  cursor: default;
+  font-size: 0.8rem;
+}
+
 .suggestions small {
   display: block;
   color: var(--ink-soft);

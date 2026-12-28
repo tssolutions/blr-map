@@ -16,8 +16,8 @@ This project has no connection to Atlanta Beltline, Inc. or to MARTA.
    train on each route every 20 minutes from 6:00 a.m. to 12:30 a.m.
 2. OpenTripPlanner (OTP) builds one graph from that feed, the MARTA GTFS
    feed, and the OpenStreetMap streets of metro Atlanta.
-3. `app/` is a progressive web app. It shows a map, searches for addresses,
-   and asks for trip options.
+3. `app/` is a progressive web app. It shows a map, searches for places and
+   addresses, and asks for trip options.
 4. `scripts/plan_filter.py` is between the app and OTP. The app sends a
    start, an end, and a time. The filter checks these values and sends OTP
    one fixed query. No other request gets to OTP.
@@ -135,6 +135,20 @@ To get the current timetable:
 2. Run `scripts/fetch_data.sh`.
 3. Run `scripts/build_graph.sh`, then start OTP again.
 
+## Update the place list
+
+`app/data/places.json` holds the MARTA stations and approximately 7,600
+places from OpenStreetMap. The app searches this list in the browser. The
+list accepts spelling errors. `scripts/build_places.py` selects the kinds of
+place.
+
+1. Run `scripts/fetch_data.sh`.
+2. Run the script.
+
+   ```bash
+   uv run --no-project --with osmium==4.3.2 scripts/build_places.py
+   ```
+
 ## Change the trip query
 
 The plan filter sends OTP one query only: `PLAN_QUERY` in
@@ -166,13 +180,17 @@ too.
 - **Map tiles:** OpenFreeMap.
 - **Address search:** the public Photon server at `photon.komoot.io`. The app
   sends these data to this server:
-  - the text that a user types in the start field or the end field;
+  - the text that a user types in the start field or the end field, after a
+    pause of 0.7 seconds;
   - the coordinates of each point that a user clicks on the map, unless the
     point is a Beltline rail stop;
   - the new coordinates of a pin, each time a user moves the pin.
 
 Each request also gives the IP address of the user to the service. The app
 shows no notice about these requests.
+
+The public Photon server refuses a client that sends many requests in a short
+time. The app then shows a message and continues with its own place list.
 
 These two are defaults for development. They are not a decision for a
 public app.
@@ -198,5 +216,5 @@ public app.
 
 - Routes and stops: Beltline Transit Study, Atlanta Beltline, Inc.
 - Transit schedules: Metropolitan Atlanta Rapid Transit Authority.
-- Streets and map: OpenStreetMap contributors.
+- Streets, places, and map: OpenStreetMap contributors.
 - Map library: MapLibre GL JS (BSD 3-Clause; see `app/vendor/`).

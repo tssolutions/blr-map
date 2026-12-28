@@ -9,6 +9,7 @@
     from: null, // { label, lat, lon }
     to: null,
     stations: [], // Beltline rail stops from data/beltline.geojson
+    places: [], // the search index of the stations and of data/places.json
     itineraries: [],
     selected: -1,
     markers: {},
@@ -279,23 +280,38 @@
     }
   }
 
-  function stationMatches(text) {
-    const needle = text.toLowerCase();
-    return state.stations
-      .filter((f) => f.properties.name.toLowerCase().includes(needle))
-      .slice(0, 4)
-      .map((f) => ({
-        label: `${f.properties.name} station`,
-        sub: `Proposed Beltline rail stop. ${f.properties.routes}`,
-        lat: f.geometry.coordinates[1],
-        lon: f.geometry.coordinates[0],
-      }));
+  const placesReady = Promise.all([
+    dataReady,
+    fetch("data/places.json").then((response) => response.json()),
+  ]).then(([, rows]) => {
+    const stations = state.stations.map((f) => ({
+      label: `${f.properties.name} station`,
+      sub: `Proposed Beltline rail stop. ${f.properties.routes}`,
+      lat: f.geometry.coordinates[1],
+      lon: f.geometry.coordinates[0],
+    }));
+    const places = rows.map(([label, sub, lat, lon, minor, ...aliases]) => ({ label, sub, lat, lon, minor: Boolean(minor), aliases }));
+    state.places = BLR_PLACES.index([...stations, ...places]);
+  }).catch((error) => console.warn("place list:", error));
+
+  const LOCAL_LIMIT = 5;
+  // The public Photon server refuses a client that sends a request for each
+  // key, and then blocks it. Wait until the user stops typing.
+  const ADDRESS_WAIT = 700; // milliseconds
+  const addressCache = new Map(); // typed text -> places from the address search
+
+  function samePlace(a, b) {
+    const north = (a.lat - b.lat) * 111000;
+    const east = (a.lon - b.lon) * 111000 * Math.cos(a.lat * Math.PI / 180);
+    return BLR_PLACES.fold(a.label) === BLR_PLACES.fold(b.label) && Math.hypot(north, east) < 2000;
   }
 
   function attachSearch(which) {
     const input = $(`#${which}`);
     const list = $(`#${which}-list`);
     let options = [];
+    let addresses = [];
+    let note = "";
     let active = -1;
     let timer = null;
     let request = null;
@@ -310,56 +326,100 @@
       list.replaceChildren(...options.map((option, i) =>
         el("li", { role: "option", "aria-selected": String(i === active), onmousedown: (e) => { e.preventDefault(); pick(i); } },
           option.label, option.sub ? el("small", {}, option.sub) : null)));
-      list.hidden = options.length === 0;
-      input.setAttribute("aria-expanded", String(options.length > 0));
+      if (note) list.append(el("li", { class: "note", role: "presentation", onmousedown: (e) => e.preventDefault() }, note));
+      list.hidden = !options.length && !note;
+      input.setAttribute("aria-expanded", String(!list.hidden));
+    };
+
+    const stop = () => {
+      clearTimeout(timer);
+      request?.abort();
     };
 
     const pick = (i) => {
       const option = options[i];
       if (!option) return;
+      stop();
       close();
       setEndpoint(which, option);
     };
 
+    const show = (text, message) => {
+      const local = BLR_PLACES.search(state.places, text, LOCAL_LIMIT);
+      options = [...local, ...addresses.filter((a) => !local.some((p) => samePlace(a, p)))];
+      note = message;
+      render();
+    };
+
+    const searchAddresses = async (text) => {
+      const mine = request = new AbortController();
+      let message = "";
+      try {
+        const places = addressCache.get(text) || await geocode(text, mine.signal);
+        addressCache.set(text, places);
+        if (mine.signal.aborted) return;
+        addresses = places;
+      } catch (error) {
+        if (mine.signal.aborted) return;
+        console.warn(error);
+        message = "The address search did not answer. Only stations and well-known places are in this list.";
+      }
+      const chosen = options[active];
+      show(text, message);
+      if (!options.length && !note) {
+        note = "No place found.";
+        render();
+      }
+      active = options.indexOf(chosen);
+      if (active >= 0) render();
+      if (document.activeElement !== input) close();
+    };
+
     input.addEventListener("input", () => {
       state[which] = null; // the text no longer matches the chosen place
-      clearTimeout(timer);
-      request?.abort();
+      stop();
+      active = -1;
       const text = input.value.trim();
-      if (text.length < 3) {
+      if (text.length < 2) {
         options = [];
+        addresses = [];
+        note = "";
         render();
         return;
       }
-      options = stationMatches(text);
-      render();
-      timer = setTimeout(async () => {
-        request = new AbortController();
-        try {
-          const places = await geocode(text, request.signal);
-          options = [...stationMatches(text), ...places];
-          active = -1;
-          render();
-        } catch (error) {
-          if (error.name !== "AbortError") console.warn(error);
-        }
-      }, 300);
+      // Keep the earlier addresses that still match, so that the list does
+      // not empty at each key.
+      addresses = BLR_PLACES.search(BLR_PLACES.index(addresses), text, addresses.length);
+      if (text.length < 3) {
+        show(text, "");
+        return;
+      }
+      show(text, "Searching for addresses…");
+      timer = setTimeout(() => searchAddresses(text), addressCache.has(text) ? 0 : ADDRESS_WAIT);
+    });
+
+    input.addEventListener("focus", () => {
+      if (!state[which] && (options.length || note)) render();
     });
 
     input.addEventListener("keydown", (event) => {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         if (!options.length) return;
         event.preventDefault();
-        active = (active + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+        active = event.key === "ArrowUp" && active < 0
+          ? options.length - 1
+          : (active + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
         render();
-      } else if (event.key === "Enter" && !list.hidden) {
+      } else if (event.key === "Enter" && !list.hidden && options.length) {
         event.preventDefault();
         pick(Math.max(active, 0));
       } else if (event.key === "Escape") {
         close();
       }
     });
-    input.addEventListener("blur", () => setTimeout(close, 120));
+    input.addEventListener("blur", () => setTimeout(() => {
+      if (document.activeElement !== input) close();
+    }, 120));
   }
 
   // ---------------------------------------------------------------- endpoints
