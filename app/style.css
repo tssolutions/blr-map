@@ -1,16 +1,48 @@
+/* Layout: a side panel and a map. On a phone the panel splits into a card at
+   the top of the map (the trip) and a sheet at the bottom (the switches and
+   the trip options). app.js uses the same width limit: see "phone" there. */
+
 :root {
+  /* Colour roles. The route colours are the only strong colours on the page,
+     so the interface itself has no accent hue: selection is ink. */
   --ink: #14213d;
   --ink-soft: #55607a;
   --paper: #ffffff;
-  --line: #dde2ec;
   --wash: #f3f5f9;
-  --accent: #0e4c7a;
+  /* 1.3:1 on paper. For a divider only, never for the edge of a control. */
+  --line: #dde2ec;
+  /* 3.7:1 on paper: the edge of a control and the track of a switch. */
+  --line-strong: #7b859b;
+  --focus: #1d4ed8;
+  --danger: #b42318;
   --warn-bg: #fff4d6;
   --warn-ink: #5c4300;
-  --from: #1a7f4b;
-  --to: #c2261d;
+
+  /* Data colours. app.js sets the three routes again from
+     data/beltline.geojson. --infill is the ring of the infill-stops layer in
+     app.js: change both together. */
+  --route-loop: #0e4c7a;
+  --route-north: #e3262b;
+  --route-south: #edb61f;
+  --infill: #b3541e;
+
+  --text: 1rem;
+  --text-small: 0.875rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
   --radius: 12px;
+  --radius-control: 8px;
+  --target: 44px;
+  --shadow: 0 6px 24px rgb(20 33 61 / 0.18);
+  --side-width: 380px;
+
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
   color: var(--ink);
 }
 
@@ -22,54 +54,349 @@ html, body {
   background: var(--wash);
 }
 
-#map {
-  position: fixed;
-  inset: 0;
-}
-
-#map.no-map {
+body {
   display: grid;
-  place-items: center;
-  padding: 24px 24px 24px 420px;
-  color: var(--ink-soft);
-  text-align: center;
+  grid-template-columns: var(--side-width) minmax(0, 1fr);
+  overflow: hidden;
 }
 
-#panel {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  width: 384px;
-  max-height: calc(100% - 24px);
-  /* Only the results scroll. A scroll box on the panel would cut off the
-     list of address suggestions, which hangs below its field. */
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+button { cursor: pointer; }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ side panel */
+
+.side {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
+  min-height: 0;
   background: var(--paper);
-  border-radius: var(--radius);
-  box-shadow: 0 6px 24px rgb(20 33 61 / 0.18);
-  padding: 16px;
+  border-right: 1px solid var(--line);
 }
 
-/* The card is on the map and apart from the form: a switch acts at once,
-   and the form has a button. */
-#layers {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  width: 284px;
-  background: var(--paper);
-  border-radius: var(--radius);
-  box-shadow: 0 6px 24px rgb(20 33 61 / 0.18);
-  padding: 10px 14px 6px;
+/* No scroll box here: it would cut off the list of places, which hangs below
+   its field. Only #results scrolls. */
+#panel {
+  position: relative;
+  z-index: 3;
+  padding: var(--space-4);
 }
 
-#layers h2 {
-  margin: 0 0 2px;
-  font-size: 0.72rem;
+/* The script moves the focus here after a clear. It is not a tab stop. */
+#panel:focus { outline: none; }
+
+#panel h1 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ trip */
+
+.ends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--target);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.field {
+  grid-column: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+/* The box is the field: the ring goes around the pin, the label, and the text. */
+.field:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.pin {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* One width for "Start" and "End", so that the two texts start on one line. */
+.field label {
+  flex: none;
+  width: 36px;
+  font-size: var(--text-small);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+}
+
+/* 16 px or more: a smaller text field makes iOS zoom the page at focus. */
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: var(--text);
+}
+
+.field input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+#swap {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+}
+
+#swap svg,
+#clear svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#swap:hover,
+#clear:hover,
+#retry:hover,
+.popup-actions button:hover { background: var(--wash); }
+
+.suggestions {
+  position: absolute;
+  z-index: 5;
+  left: -1px;
+  /* As wide as the card: the list also covers the column of the swap button. */
+  right: calc(-1px - var(--target) - var(--space-2));
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow);
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.suggestions li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--target);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+
+.suggestions .place-name,
+.suggestions small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.suggestions .place-name { font-weight: 600; }
+
+.suggestions small {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+/* The bar marks the active row. The wash alone is 1.1:1 on paper. */
+.suggestions li[aria-selected="true"],
+.suggestions li:hover {
+  background: var(--wash);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.suggestions li.note,
+.suggestions li.note:hover {
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  cursor: default;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.segmented {
+  display: inline-flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+}
+
+.segmented label {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+
+/* The radio button covers its segment and is not visible. The fill of the
+   segment shows the selection. */
+.segmented input {
+  position: absolute;
+  /* -1px: also over the border of the group, for a target of 44 px. */
+  inset: -1px 0;
+  width: 100%;
+  height: calc(100% + 2px);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented span {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.segmented input:checked + span {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#clear,
+#retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+#clear { margin-left: auto; }
+
+#clear svg {
+  width: 16px;
+  height: 16px;
+}
+
+.when-at {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  /* At 320 px the date field and the text do not fit on one line. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.when-at input {
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text);
+}
+
+/* ----------------------------------------------- switches and trip options */
+
+#sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+#sheet-handle { display: none; }
+
+#layers {
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+#layers legend {
+  padding: 0;
+  font-size: var(--text-small);
   color: var(--ink-soft);
 }
 
@@ -77,403 +404,557 @@ html, body {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: var(--target);
+  padding: var(--space-1) 0;
   cursor: pointer;
 }
 
-.layer + .layer { border-top: 1px solid var(--line); }
-
-.swatch {
+/* The key for the map: the control that shows a layer carries its colours. */
+.key {
   flex: none;
-  width: 28px;
-  height: 20px;
+  width: 22px;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.key-routes i {
+  width: 6px;
+  height: 16px;
+  border-radius: 1px;
+}
+
+.key-routes i:nth-child(1), .route-loop { background: var(--route-loop); }
+.key-routes i:nth-child(2), .route-north { background: var(--route-north); }
+.key-routes i:nth-child(3), .route-south { background: var(--route-south); }
+
+/* The yellow route is 1.9:1 on paper. The thin edge keeps its shape visible. */
+.key-routes i,
+.route-key i { box-shadow: 0 0 0 1px var(--line-strong); }
+
+.key-infill i {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--infill);
+  border-radius: 50%;
+  background: var(--paper);
 }
 
 .layer-text {
   flex: 1;
-  font-size: 0.9rem;
+  min-width: 0;
+  font-size: var(--text-small);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .layer-text small {
   display: block;
-  font-size: 0.76rem;
+  font-size: var(--text-small);
   font-weight: 400;
   color: var(--ink-soft);
+}
+
+.route-key { white-space: nowrap; }
+
+.route-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 4px 0 2px;
+  border-radius: 2px;
 }
 
 .layer input {
   appearance: none;
   flex: none;
-  width: 38px;
-  height: 22px;
+  width: 40px;
+  height: 24px;
   margin: 0;
   border-radius: 999px;
   /* The knob is the gradient. Its position shows the state, not only the color. */
-  background: #7b859b radial-gradient(circle, #fff 0 8px, transparent 8.6px) no-repeat 0 0 / 22px 22px;
-  transition: background-position 0.15s, background-color 0.15s;
+  background: var(--line-strong) radial-gradient(circle, #fff 0 8px, transparent 8.6px) no-repeat 0 0 / 24px 24px;
+  transition: background-position 0.15s ease-out, background-color 0.15s ease-out;
   cursor: pointer;
 }
 
 .layer input:checked {
-  background-color: var(--accent);
+  background-color: var(--ink);
   background-position: 16px 0;
 }
 
-.brand h1 {
-  margin: 0 0 14px;
-  font-size: 1.15rem;
-  letter-spacing: -0.01em;
+#results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
-.endpoints {
-  position: relative;
-  display: grid;
-  gap: 8px;
-  padding-right: 44px;
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
 }
 
-.field { position: relative; }
-
-.field input {
-  width: 100%;
-  padding: 11px 12px 11px 40px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: inherit;
-  font-size: 0.95rem;
-  color: var(--ink);
-  background: var(--paper);
+#status {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: var(--text-small);
 }
 
-.field input:focus-visible,
-.layer input:focus-visible,
-select:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
+#status:empty { display: none; }
 
-.pin {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 22px;
-  height: 22px;
+#status.busy::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--space-2);
+  vertical-align: -2px;
+  border: 2px solid var(--line);
+  border-top-color: var(--ink);
   border-radius: 50%;
-  color: #fff;
-  font-size: 0.72rem;
+  animation: turn 0.8s linear infinite;
+}
+
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* The mark says "error" without the colour. */
+#status.error {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--danger);
+}
+
+#status.error::before {
+  content: "!";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: var(--paper);
+  font-size: 0.8125rem;
   font-weight: 700;
   display: grid;
   place-items: center;
 }
 
-.pin-from { background: var(--from); }
-.pin-to { background: var(--to); }
-
-#swap {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
-.suggestions {
-  position: absolute;
-  z-index: 5;
-  left: 0;
-  right: 0;
-  top: calc(100% + 4px);
+.hint {
   margin: 0;
-  padding: 4px;
-  list-style: none;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 8px 20px rgb(20 33 61 / 0.16);
-  max-height: 260px;
-  overflow-y: auto;
-}
-
-.suggestions li {
-  padding: 8px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  line-height: 1.25;
-}
-
-.suggestions li[aria-selected="true"],
-.suggestions li:hover { background: var(--wash); }
-
-.suggestions li.note,
-.suggestions li.note:hover {
-  background: none;
-  color: var(--ink-soft);
-  cursor: default;
-  font-size: 0.8rem;
-}
-
-.suggestions small {
-  display: block;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-}
-
-.when {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.when select,
-.when input {
-  padding: 9px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: inherit;
-  font-size: 0.9rem;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-#go {
-  margin-left: auto;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ink);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-#go:disabled { opacity: 0.5; cursor: default; }
-
-#results {
-  min-height: 0;
-  overflow-y: auto;
-  margin: 0 -16px;
-  padding: 0 16px;
-}
-
-#status {
-  margin: 12px 0 0;
-  font-size: 0.88rem;
+  font-size: var(--text-small);
   color: var(--ink-soft);
 }
-
-#status:empty { display: none; }
-#status.error { color: var(--to); }
 
 #itineraries {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-.itin {
-  width: 100%;
-  text-align: left;
-  padding: 10px 12px;
+#itineraries:empty { display: none; }
+
+/* The old options stay while a new answer is on its way. */
+#itineraries.is-busy { opacity: 0.55; }
+
+.trip {
+  position: relative;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
 }
 
-.itin[aria-pressed="true"] {
+.trip.is-selected {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
 }
 
-.itin-top {
+.trip-radio {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+/* The label is the target: the ring goes around it, not around the small button. */
+.trip-radio:focus-visible { outline: none; }
+
+.trip-radio:focus-visible + .trip-head {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.trip-head {
+  display: block;
+  min-height: var(--target);
+  padding: var(--space-3) var(--space-3) var(--space-3) 44px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.trip-top {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
+  font-weight: 700;
 }
 
-.itin-time { font-weight: 600; font-size: 0.95rem; }
-.itin-dur { font-weight: 700; font-size: 1rem; white-space: nowrap; }
+.trip-dur { white-space: nowrap; }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin: 8px 0 6px;
+  gap: var(--space-1);
+  margin: 6px 0;
 }
 
 .chip {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 4px;
+  font-size: var(--text-small);
   font-weight: 600;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chip-walk {
   background: var(--wash);
   color: var(--ink-soft);
-  font-weight: 500;
+  font-weight: 400;
 }
 
-.chip-sep { color: var(--ink-soft); font-size: 0.75rem; }
+.chip-sep {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
 
-.itin-meta { font-size: 0.8rem; color: var(--ink-soft); }
+/* A separator and the chip after it: a line never ends with a separator. */
+.chip-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+}
+
+.trip-meta {
+  display: block;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
 
 .tag {
   display: inline-block;
-  padding: 1px 6px;
+  padding: 1px var(--space-2);
   border-radius: 4px;
   background: var(--warn-bg);
   color: var(--warn-ink);
-  font-size: 0.7rem;
+  font-size: var(--text-small);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   vertical-align: middle;
 }
 
-#detail {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+.trip-head .tag { margin-top: 6px; }
+
+.trip-steps {
+  display: none;
+  padding: 0 var(--space-3) var(--space-3);
 }
 
-#detail h2 {
-  margin: 0 0 10px;
-  font-size: 0.95rem;
-}
+.trip.is-selected .trip-steps { display: block; }
 
 .steps {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
 }
 
 .step {
-  position: relative;
   display: grid;
-  grid-template-columns: 62px 1fr;
-  gap: 0 10px;
-  padding: 0 0 14px 0;
+  grid-template-columns: 4.25rem 12px minmax(0, 1fr);
+  column-gap: var(--space-2);
+  padding-bottom: 14px;
+  font-size: var(--text-small);
 }
+
+.step:last-child { padding-bottom: 0; }
 
 .step-time {
-  font-size: 0.82rem;
+  text-align: right;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
-  padding-top: 1px;
 }
 
-.step-body {
-  border-left: 4px solid var(--line);
-  padding-left: 10px;
-  font-size: 0.88rem;
-  line-height: 1.4;
+/* app.js gives a transit step the colour of its route. */
+.step-line {
+  justify-self: center;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
 }
 
-.step-walk .step-body { border-left-style: dotted; }
+.step-walk .step-line {
+  width: 0;
+  border-left: 4px dotted var(--line-strong);
+  border-radius: 0;
+  background: none;
+}
+
+.step-end .step-line {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
 
 .step-body p { margin: 0; }
-.step-body .sub { color: var(--ink-soft); font-size: 0.82rem; }
+.step-title { font-weight: 600; }
+.step-body .sub { color: var(--ink-soft); }
 
-.hint {
-  margin: 12px 0 0;
-  font-size: 0.8rem;
+/* ------------------------------------------------------------------- map */
+
+#map {
+  position: relative;
+  min-width: 0;
+}
+
+#map.no-map {
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
   color: var(--ink-soft);
+  text-align: center;
 }
 
 .map-pin {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--paper);
   border-radius: 50%;
-  border: 3px solid #fff;
+  background: var(--ink);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
-  color: #fff;
-  font: 700 12px/20px system-ui, sans-serif;
+  color: var(--paper);
+  font: 700 13px/24px system-ui, sans-serif;
   text-align: center;
   cursor: grab;
 }
 
-.map-pin.from { background: var(--from); }
-.map-pin.to { background: var(--to); }
-
 .maplibregl-popup-content {
-  padding: 10px 12px;
+  padding: var(--space-3);
   border-radius: 10px;
-  font: 0.85rem/1.35 system-ui, sans-serif;
+  box-shadow: var(--shadow);
+  font: var(--text-small)/1.35 system-ui, sans-serif;
   color: var(--ink);
 }
 
-.popup-title { margin: 0 0 2px; font-weight: 600; }
-.popup-sub { margin: 0 0 8px; color: var(--ink-soft); font-size: 0.78rem; }
-.popup-actions { display: flex; gap: 6px; }
+.popup-title {
+  margin: 0 0 2px;
+  font-size: var(--text);
+  font-weight: 600;
+}
+
+.popup-sub {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.popup-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
 
 .popup-actions button {
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  flex: 1;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
   background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-@media (max-width: 700px) {
-  #map.no-map { padding: 24px 24px 62vh; }
+/* ----------------------------------------------------------------- phone */
+
+/* app.js sets --panel-bottom, --sheet-visible, and --sheet-peek in px. */
+@media (max-width: 719px) {
+  body {
+    display: block;
+    position: relative;
+  }
+
+  #map {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The card and the sheet become two layers on the map. */
+  .side { display: contents; }
 
   #panel {
-    top: auto;
+    position: absolute;
+    top: calc(var(--space-2) + env(safe-area-inset-top));
+    left: calc(var(--space-2) + env(safe-area-inset-left));
+    right: calc(var(--space-2) + env(safe-area-inset-right));
+    padding: var(--space-2);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  /* The card has no room for the name. The name is in the page title. */
+  #panel h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #sheet {
+    position: absolute;
+    z-index: 2;
     left: 0;
     right: 0;
     bottom: 0;
-    width: auto;
-    max-height: 58%;
+    max-height: calc(100% - var(--panel-bottom, 180px) - var(--space-2));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--paper);
+    border-top: 1px solid var(--line);
     border-radius: var(--radius) var(--radius) 0 0;
-    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 20px rgb(20 33 61 / 0.16);
   }
 
-  .brand h1 { font-size: 1.05rem; }
+  /* With trip options the sheet has one height and two positions. The closed
+     position moves it down until only the handle, the switches, and the
+     status show. */
+  #sheet.has-trips {
+    /* 150px: the part of the map that stays free, with room for the map buttons. */
+    height: clamp(240px, 52%, calc(100% - var(--panel-bottom, 180px) - 150px));
+    transform: translateY(calc(var(--sheet-offset, 0px) + var(--sheet-drag, 0px)));
+    transition: transform 0.22s ease-out;
+  }
+
+  #sheet.has-trips.is-closed {
+    --sheet-offset: calc(100% - var(--sheet-peek, 120px) - env(safe-area-inset-bottom));
+  }
+
+  #sheet.is-dragging { transition: none; }
+
+  #sheet-handle {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: none;
+    cursor: grab;
+    /* A drag on the handle moves the sheet, not the page. */
+    touch-action: none;
+  }
+
+  #sheet-handle::before {
+    content: "";
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--line-strong);
+  }
+
+  /* A target of 44 px: its upper part is over the map. */
+  #sheet-handle::after {
+    content: "";
+    position: absolute;
+    inset: -16px 0 0;
+  }
+
+  #sheet-handle:focus-visible { outline-offset: -4px; }
 
   #layers {
-    top: calc(10px + env(safe-area-inset-top));
-    right: auto;
-    left: 10px;
-    width: auto;
-    padding: 8px 12px 4px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    padding: 0 var(--space-3);
+    border-bottom: 0;
   }
 
-  .layer { min-height: 40px; }
+  #sheet:not(.has-trips) #layers { padding-top: var(--space-1); }
+
+  #layers legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Two switches on one line, or one on each line at 320 px. Each switch is
+     at the right end of its part. */
+  .layer {
+    flex: 1 1 auto;
+    gap: 6px;
+  }
+
   .layer-text small { display: none; }
 
-  /* The panel covers the bottom of the map, so the map buttons go to the top. */
+  #results { padding: var(--space-1) var(--space-3) var(--space-3); }
+
+  /* The card covers the top of the map and the sheet covers the bottom. */
+  .maplibregl-ctrl-top-right { top: var(--panel-bottom, 180px); }
+
+  .maplibregl-ctrl-bottom-left,
   .maplibregl-ctrl-bottom-right {
-    top: calc(10px + env(safe-area-inset-top));
-    bottom: auto;
+    bottom: var(--sheet-visible, 120px);
+    transition: bottom 0.22s ease-out;
   }
-  .hint { display: none; }
+
+  #map.no-map {
+    padding: calc(var(--panel-bottom, 180px) + var(--space-4)) var(--space-5) calc(var(--sheet-visible, 120px) + var(--space-4));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Forced colours replace each background. These parts carry a colour of the
+   data or show a state by their fill, so they keep their own colours. */
+@media (forced-colors: active) {
+  .pin, .map-pin, .chip, .key i, .route-key i, .step-line, .layer input, .segmented span, #status.error::before {
+    forced-color-adjust: none;
+  }
+
+  .trip.is-selected {
+    border-color: Highlight;
+    box-shadow: inset 0 0 0 1px Highlight;
+  }
 }

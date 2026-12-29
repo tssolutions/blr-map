@@ -87,14 +87,16 @@ these three directories.
 To see a trip that uses Beltline rail, set the start to "Ponce City Market"
 and the end to "Pittsburgh Yards", and select a time in the day.
 
-Two switches in a card at the edge of the map set what the map and the trips
-include:
+Two switches above the trip options set what the map and the trips include:
 
 - **Infill stations**: the four proposed stations on MARTA rail.
 - **Beltline rail**: the three proposed routes.
 
 The address bar keeps a switch that is off, so a shared link shows the same
 trips.
+
+**Clear** empties the start, the end, the time, and the trip options. It does
+not change the two switches.
 
 ## Deploy to a container
 

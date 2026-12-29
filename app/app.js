@@ -15,7 +15,16 @@
     selected: -1,
     markers: {},
     planCounter: 0,
+    epoch: 0, // goes up at each clear: work that started before a clear must not finish after it
+    tripBounds: null, // the area of the selected trip on the map
+    fitted: false, // the app set the map view, and the person did not move it since
   };
+
+  const sheet = $("#sheet");
+  // Below this width the panel is a card and a sheet on the map. style.css has
+  // the same limit.
+  const phone = window.matchMedia("(max-width: 719px)");
+  const search = {}; // from, to: the place search of each field
 
   // ---------------------------------------------------------------- time
 
@@ -96,10 +105,14 @@
     return node;
   }
 
-  function setStatus(text, isError = false) {
+  /** kind: "" for plain text, "busy" while a request runs, "error" for a failure. */
+  function setStatus(text, kind = "") {
     const status = $("#status");
     status.textContent = text;
-    status.classList.toggle("error", isError);
+    status.classList.toggle("error", kind === "error");
+    status.classList.toggle("busy", kind === "busy");
+    $("#itineraries").classList.toggle("is-busy", kind === "busy");
+    syncPage();
   }
 
   // ---------------------------------------------------------------- map
@@ -118,29 +131,39 @@
         // clears it by then. "?capture" keeps the picture, at a cost in speed.
         canvasContextAttributes: { preserveDrawingBuffer: new URLSearchParams(location.search).has("capture") },
       });
-      created.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-      created.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), "bottom-right");
+      created.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      created.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), "top-right");
       return created;
     } catch (error) {
       console.warn("no map:", error.message);
       const box = $("#map");
       box.classList.add("no-map");
       box.replaceChildren(el("p", {}, "This browser cannot draw the map, because WebGL is off. Directions still work."));
-      $("#hint").textContent = "";
       return null;
     }
   }
   const map = createMap();
 
-  /** Padding that keeps a fitted view clear of the panel and of the layer card. */
+  /** The height in px of the closed sheet: the handle, the switches, and the status. */
+  function sheetPeek() {
+    // 14: the space above the status in #results, and some space below it.
+    return $("#results").offsetTop + $(".status-row").offsetHeight + 14;
+  }
+
+  /** The height in px of the part of the sheet that covers the map on a phone. */
+  function sheetVisible() {
+    return sheet.matches(".has-trips.is-closed") ? sheetPeek() : sheet.offsetHeight;
+  }
+
+  /** Padding that keeps a fitted view clear of the card and of the sheet, which cover the map on a phone. */
   function viewPadding(margin) {
-    const panel = $("#panel").getBoundingClientRect();
-    const layers = $("#layers").getBoundingClientRect();
-    // On a phone the map buttons and the attribution are at the top too.
-    const buttons = document.querySelector(".maplibregl-ctrl-bottom-right")?.getBoundingClientRect().bottom || 0;
-    return window.matchMedia("(max-width: 700px)").matches
-      ? { top: Math.max(layers.bottom, buttons) + margin, right: margin, left: margin, bottom: panel.height + margin }
-      : { top: margin, right: layers.width + margin + 12, bottom: margin, left: panel.width + margin + 12 };
+    if (!phone.matches) return { top: margin, right: margin, bottom: margin, left: margin };
+    const edge = Math.min(margin, 24);
+    const top = $("#panel").getBoundingClientRect().bottom + edge;
+    // MapLibre refuses a padding that leaves no room for the view.
+    const bottom = Math.min(sheetVisible() + edge, Math.max(window.innerHeight - top - 80, 0));
+    // 44: the map buttons are at the right edge, below the card.
+    return { top, right: edge + 44, bottom, left: edge };
   }
 
   const zoomScaled = (low, high) => ["interpolate", ["linear"], ["zoom"], 10, low, 15, high];
@@ -156,6 +179,12 @@
 
   const dataReady = fetch("data/beltline.geojson").then((response) => response.json()).then((data) => {
     state.stations = data.features.filter((f) => f.properties.kind === "stop");
+    // The key beside the Beltline switch takes its colours from the same data as the map.
+    for (const { properties } of data.features) {
+      if (properties.kind === "route") {
+        document.documentElement.style.setProperty(`--route-${properties.route_id.toLowerCase()}`, properties.color);
+      }
+    }
     return data;
   });
 
@@ -229,15 +258,36 @@
     stopNames("blr-stop-names", isStop, "#14213d", 0.7);
     showLayers();
 
-    if (!state.from && !state.to) {
-      const network = new maplibregl.LngLatBounds();
-      state.stations.forEach((f) => network.extend(f.geometry.coordinates));
-      map.fitBounds(network, { padding: viewPadding(30), animate: false });
-    }
+    if (!state.from && !state.to) fitNetwork(false);
 
     map.on("mouseenter", STOP_LAYERS, () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", STOP_LAYERS, () => { map.getCanvas().style.cursor = ""; });
+    map.on("movestart", (event) => {
+      if (event.originalEvent) state.fitted = false; // a move by the person, not by the app
+    });
+
+    // On a phone the open credit covers a large part of the map. MapLibre
+    // closes it at the first drag of the map. The attribution guidelines of
+    // the OpenStreetMap Foundation also permit this after five seconds. The
+    // "i" button opens the credit again.
+    setTimeout(() => {
+      if (phone.matches) document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+    }, 5000);
   });
+
+  /** Show all Beltline stops. Call it after mapReady. */
+  function fitNetwork(animate) {
+    const network = new maplibregl.LngLatBounds();
+    state.stations.forEach((f) => network.extend(f.geometry.coordinates));
+    map.fitBounds(network, { padding: viewPadding(30), animate });
+    state.fitted = true;
+  }
+
+  function fitTrip() {
+    if (!map || !state.tripBounds) return;
+    map.fitBounds(state.tripBounds, { padding: viewPadding(50), maxZoom: 15, duration: 600 });
+    state.fitted = true;
+  }
 
   function showLayers() {
     for (const [name, layers] of Object.entries(LAYERS)) {
@@ -351,10 +401,15 @@
     const render = () => {
       list.replaceChildren(...options.map((option, i) =>
         el("li", { role: "option", "aria-selected": String(i === active), onmousedown: (e) => { e.preventDefault(); pick(i); } },
-          option.label, option.sub ? el("small", {}, option.sub) : null)));
+          el("span", { class: "place-name" }, option.label), option.sub ? el("small", {}, option.sub) : null)));
       if (note) list.append(el("li", { class: "note", role: "presentation", onmousedown: (e) => e.preventDefault() }, note));
       list.hidden = !options.length && !note;
       input.setAttribute("aria-expanded", String(!list.hidden));
+      if (list.hidden) return;
+      // The keyboard of a phone covers the lower part of the page: end the list above it.
+      const room = (window.visualViewport?.height || window.innerHeight) - input.getBoundingClientRect().bottom - 16;
+      list.style.maxHeight = `${Math.max(120, Math.min(320, room))}px`;
+      list.children[active]?.scrollIntoView({ block: "nearest" });
     };
 
     const stop = () => {
@@ -408,6 +463,7 @@
 
     input.addEventListener("input", () => {
       state[which] = null; // the text no longer matches the chosen place
+      syncPage();
       stop();
       active = -1;
       const text = input.value.trim();
@@ -429,8 +485,17 @@
       timer = setTimeout(() => searchAddresses(text), addressCache.has(text) ? 0 : ADDRESS_WAIT);
     });
 
+    // New text replaces a chosen place, as in the address bar of a browser.
+    input.addEventListener("mousedown", (event) => {
+      // The default action puts the caret at the pointer, which undoes the selection.
+      if (state[which] && document.activeElement !== input) {
+        event.preventDefault();
+        input.focus();
+      }
+    });
     input.addEventListener("focus", () => {
-      if (!state[which] && (options.length || note)) render();
+      if (state[which]) input.select();
+      else if (options.length || note) render();
     });
 
     input.addEventListener("keydown", (event) => {
@@ -451,6 +516,17 @@
     input.addEventListener("blur", () => setTimeout(() => {
       if (document.activeElement !== input) close();
     }, 120));
+
+    return {
+      /** Drop the results and stop a request in progress, for a field that the app empties. */
+      reset() {
+        stop();
+        options = [];
+        addresses = [];
+        note = "";
+        close();
+      },
+    };
   }
 
   // ---------------------------------------------------------------- endpoints
@@ -462,13 +538,16 @@
       const pin = el("div", { class: `map-pin ${which}` }, which === "from" ? "A" : "B");
       const marker = new maplibregl.Marker({ element: pin, draggable: true });
       marker.on("dragend", async () => {
+        const { epoch } = state;
         const { lat, lng } = marker.getLngLat();
         const label = (await reverseGeocode(lat, lng)) || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-        setEndpoint(which, { label, lat, lon: lng });
+        // A clear during the lookup removed this marker. Do not set the end again.
+        if (epoch === state.epoch) setEndpoint(which, { label, lat, lon: lng });
       });
       state.markers[which] = marker;
     }
     state.markers[which]?.setLngLat([place.lon, place.lat]).addTo(map);
+    syncPage();
     if (replan && state.from && state.to) plan();
   }
 
@@ -481,6 +560,7 @@
     }
     if (to) setEndpoint("from", to, { replan: false });
     if (from) setEndpoint("to", from, { replan: false });
+    syncPage();
     if (state.from && state.to) plan();
   });
 
@@ -558,20 +638,17 @@
   }
 
   async function plan() {
-    if (!state.from || !state.to) {
-      setStatus("Choose a start and an end from the list, or tap the map.", true);
-      return;
-    }
+    if (!state.from || !state.to) return;
     const counter = ++state.planCounter;
-    const when = $("#when-mode").value === "at" && $("#when-time").value
+    const when = whenMode() === "at" && $("#when-time").value
       ? fromLocalInput($("#when-time").value)
       : new Date();
     // The plan filter refuses a label of more than 200 characters. Array.from
     // makes the cut between characters, also for a character of two code units.
     const place = (p) => ({ label: Array.from(String(p.label)).slice(0, 200).join(""), lat: p.lat, lon: p.lon });
 
-    $("#go").disabled = true;
-    setStatus("Looking for trips…");
+    $("#retry").hidden = true;
+    setStatus("Looking for trips…", "busy");
     try {
       const response = await fetch(cfg.planUrl, {
         method: "POST",
@@ -585,12 +662,12 @@
 
       const { edges, routingErrors } = result.data.planConnection;
       state.itineraries = edges.map((edge) => normalize(edge.node));
-      // The switches are on the map, away from this list: say here what is off.
+      // A shared link can open with a switch off: say here which rail the trips leave out.
       const off = [state.show.beltline ? null : "Beltline rail", state.show.infill ? null : "infill stations"].filter(Boolean);
       const without = off.length ? ` Without ${off.join(" or ")}.` : "";
       if (!state.itineraries.length) {
         const code = routingErrors[0]?.code;
-        setStatus((ROUTING_MESSAGES[code] || "No trip found for these two places.") + without, true);
+        setStatus((ROUTING_MESSAGES[code] || "No trip found for these two places.") + without, "error");
       } else {
         const count = state.itineraries.length;
         setStatus(`${count} trip ${count === 1 ? "option" : "options"}, leaving after ${clock(when)}.${without}`);
@@ -604,76 +681,114 @@
       state.itineraries = [];
       renderItineraries();
       select(-1);
-      setStatus(`The trip planner did not answer (${error.message}). Check that the OTP server runs.`, true);
-    } finally {
-      if (counter === state.planCounter) $("#go").disabled = false;
+      setStatus(`The trip planner did not answer (${error.message}).`, "error");
+      // The same request can succeed later: the plan filter refuses requests while OTP is busy.
+      $("#retry").hidden = false;
     }
+  }
+
+  // Relative luminance and contrast ratio of sRGB colours, as WCAG 2.2 defines
+  // them. A colour is six hex digits.
+  function luminance(hex) {
+    const [r, g, b] = [0, 2, 4].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function contrast(a, b) {
+    const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (high + 0.05) / (low + 0.05);
+  }
+
+  function textOn(fill, given) {
+    // The MARTA feed gives black text for each route, also on a dark colour.
+    // 4.5 is the minimum of WCAG for text.
+    if (given && contrast(fill, given) >= 4.5) return given;
+    return contrast(fill, "ffffff") >= contrast(fill, "000000") ? "ffffff" : "000000";
   }
 
   function chip(leg) {
     if (!leg.transitLeg) return el("span", { class: "chip chip-walk" }, `Walk ${duration(leg.duration)}`);
-    return el("span", {
-      class: "chip",
-      style: `background:#${leg.route.color || "55607a"};color:#${leg.route.textColor || "ffffff"}`,
-    }, routeName(leg));
+    const fill = leg.route.color || "55607a";
+    return el("span", { class: "chip", style: `background:#${fill};color:#${textOn(fill, leg.route.textColor)}` }, routeName(leg));
   }
 
   function renderItineraries() {
-    $("#hint").hidden = state.itineraries.length > 0;
+    const had = sheet.classList.contains("has-trips");
     $("#itineraries").replaceChildren(...state.itineraries.map((itinerary, i) => {
       const chips = [];
       itinerary.legs.forEach((leg, j) => {
-        if (j) chips.push(el("span", { class: "chip-sep", "aria-hidden": "true" }, "›"));
-        chips.push(chip(leg));
+        chips.push(j ? el("span", { class: "chip-step" }, el("span", { class: "chip-sep", "aria-hidden": "true" }, "›"), chip(leg)) : chip(leg));
       });
       const transfers = itinerary.numberOfTransfers;
       const meta = [
         transfers === 0 ? "No transfer" : `${transfers} ${transfers === 1 ? "transfer" : "transfers"}`,
         `${distance(itinerary.walkDistance)} walk`,
       ].join(" · ");
-      return el("li", {},
-        el("button", { type: "button", class: "itin", "aria-pressed": "false", onclick: () => select(i) },
-          el("div", { class: "itin-top" },
-            el("span", { class: "itin-time" }, `${clock(itinerary.start)} – ${clock(itinerary.end)}`),
-            el("span", { class: "itin-dur" }, duration(itinerary.duration))),
-          el("div", { class: "chips" }, chips),
-          el("div", { class: "itin-meta" }, meta, " ",
-            itinerary.usesBeltline ? el("span", { class: "tag" }, "Uses Beltline Rail 😍") : null)));
+      const id = `trip-${i}`;
+      // A radio button and its label: one option is always selected, and the
+      // arrow keys move between the options.
+      const card = el("div", { class: "trip" },
+        el("input", {
+          type: "radio", name: "trip", id, class: "trip-radio",
+          onchange: () => {
+            select(i);
+            // The steps of the option that was open close, which moves this
+            // one. If a part of it is out of view, put its first line at the
+            // top of the list: scrollIntoView can hide that line of a tall card.
+            const list = $("#results");
+            const box = list.getBoundingClientRect();
+            const own = card.getBoundingClientRect();
+            if (own.top < box.top || own.bottom > box.bottom) list.scrollTop += own.top - box.top - 8;
+          },
+        }),
+        el("label", { for: id, class: "trip-head" },
+          el("span", { class: "trip-top" },
+            el("span", {}, `${clock(itinerary.start)} – ${clock(itinerary.end)}`),
+            el("span", { class: "trip-dur" }, duration(itinerary.duration))),
+          el("span", { class: "chips" }, chips),
+          el("span", { class: "trip-meta" }, meta),
+          itinerary.usesBeltline ? el("span", { class: "tag" }, "Uses Beltline Rail 😍") : null),
+        el("div", { class: "trip-steps" }, steps(itinerary)));
+      return card;
     }));
+    // New trip options open the sheet. A later answer keeps the position that the person chose.
+    if (!had && state.itineraries.length) sheet.classList.remove("is-closed");
+    $("#results").scrollTop = 0;
+    syncPage();
   }
 
-  function renderDetail(itinerary) {
-    const steps = itinerary.legs.map((leg) => {
-      const body = leg.transitLeg
-        ? [
-          el("p", {}, chip(leg), " ", isBeltline(leg) ? el("span", { class: "tag" }, "Proposed") : null),
-          el("p", {}, `Board at ${tidy(leg.from.name)}`),
-          el("p", { class: "sub" }, `${tidy(leg.headsign || "")} · ${duration(leg.duration)} · ${leg.route.agency?.name || ""}`),
-          el("p", {}, `Get off at ${tidy(leg.to.name)} at ${clock(leg.endTime)}`),
-        ]
-        : [
-          el("p", {}, `Walk to ${tidy(leg.to.name)}`),
-          el("p", { class: "sub" }, `${duration(leg.duration)} · ${distance(leg.distance)}`),
-        ];
-      return el("li", { class: `step ${leg.transitLeg ? "step-transit" : "step-walk"}` },
-        el("span", { class: "step-time" }, clock(leg.startTime)),
-        el("div", {
-          class: "step-body",
-          style: leg.transitLeg ? `border-left-color:#${leg.route.color || "55607a"}` : "",
-        }, body));
-    });
-    steps.push(el("li", { class: "step" },
-      el("span", { class: "step-time" }, clock(itinerary.end)),
-      el("div", { class: "step-body" }, el("p", {}, `Arrive at ${state.to?.label || "the end"}`))));
-    $("#detail").replaceChildren(el("h2", {}, "Steps"), el("ol", { class: "steps" }, steps));
+  function steps(itinerary) {
+    const row = (kind, time, color, body) => el("li", { class: `step ${kind}` },
+      el("span", { class: "step-time" }, clock(time)),
+      el("span", { class: "step-line", "aria-hidden": "true", style: color ? `background:#${color}` : "" }),
+      el("div", { class: "step-body" }, body));
+    const rows = itinerary.legs.map((leg) => (leg.transitLeg
+      ? row("step-transit", leg.startTime, leg.route.color || "55607a", [
+        el("p", {}, chip(leg), " ", isBeltline(leg) ? el("span", { class: "tag" }, "Proposed") : null),
+        el("p", { class: "step-title" }, `Board at ${tidy(leg.from.name)}`),
+        // A trip can have no headsign.
+        el("p", { class: "sub" }, [tidy(leg.headsign || ""), duration(leg.duration), leg.route.agency?.name].filter(Boolean).join(" · ")),
+        el("p", {}, `Get off at ${tidy(leg.to.name)} at ${clock(leg.endTime)}`),
+      ])
+      : row("step-walk", leg.startTime, "", [
+        el("p", { class: "step-title" }, `Walk to ${tidy(leg.to.name)}`),
+        el("p", { class: "sub" }, `${duration(leg.duration)} · ${distance(leg.distance)}`),
+      ])));
+    rows.push(row("step-end", itinerary.end, "", el("p", { class: "step-title" }, `Arrive at ${state.to?.label || "the end"}`)));
+    return el("ol", { class: "steps", "aria-label": "Steps" }, rows);
   }
 
   async function select(index) {
     state.selected = index;
-    document.querySelectorAll(".itin").forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    document.querySelectorAll(".trip").forEach((card, i) => {
+      card.classList.toggle("is-selected", i === index);
+      card.querySelector(".trip-radio").checked = i === index;
+    });
     const itinerary = state.itineraries[index];
-    $("#detail").hidden = !itinerary;
-    if (itinerary) renderDetail(itinerary);
+    state.tripBounds = null;
     await mapReady;
     if (!map) return;
     const features = (itinerary?.legs || []).filter((leg) => leg.line.length > 1).map((leg) => ({
@@ -689,7 +804,8 @@
     const bounds = new maplibregl.LngLatBounds();
     features.forEach((f) => f.geometry.coordinates.forEach((c) => bounds.extend(c)));
     if (bounds.isEmpty()) return;
-    map.fitBounds(bounds, { padding: viewPadding(50), maxZoom: 15, duration: 600 });
+    state.tripBounds = bounds;
+    fitTrip();
   }
 
   // ---------------------------------------------------------------- page state
@@ -697,10 +813,12 @@
   // The address bar holds the trip, so a reload or a shared link shows it again.
   function writeHash() {
     const part = (p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)},${encodeURIComponent(p.label)}`;
-    const params = [`from=${part(state.from)}`, `to=${part(state.to)}`];
-    if ($("#when-mode").value === "at" && $("#when-time").value) params.push(`time=${$("#when-time").value}`);
+    const params = [];
+    if (state.from) params.push(`from=${part(state.from)}`);
+    if (state.to) params.push(`to=${part(state.to)}`);
+    if (whenMode() === "at" && $("#when-time").value) params.push(`time=${$("#when-time").value}`);
     for (const [name, on] of Object.entries(state.show)) if (!on) params.push(`${name}=0`);
-    history.replaceState(null, "", `#${params.join("&")}`);
+    history.replaceState(null, "", params.length ? `#${params.join("&")}` : location.pathname + location.search);
   }
 
   function readHash() {
@@ -712,11 +830,7 @@
     };
     const from = part(params.get("from"));
     const to = part(params.get("to"));
-    if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(params.get("time") || "")) {
-      $("#when-mode").value = "at";
-      $("#when-time").value = params.get("time");
-      $("#when-time").hidden = false;
-    }
+    if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(params.get("time") || "")) setWhen("at", params.get("time"));
     for (const name of Object.keys(state.show)) setShown(name, params.get(name) !== "0");
     if (from) setEndpoint("from", from, { replan: false });
     if (to) setEndpoint("to", to, { replan: false });
@@ -738,10 +852,35 @@
     });
   }
 
-  $("#when-mode").addEventListener("change", (event) => {
+  // ---------------------------------------------------------------- departure time
+
+  const whenMode = () => document.querySelector('input[name="when"]:checked').value;
+
+  /** mode: "now" or "at". time: a datetime-local value, for "at" only. */
+  function setWhen(mode, time) {
+    document.querySelector(`input[name="when"][value="${mode}"]`).checked = true;
     const input = $("#when-time");
-    input.hidden = event.target.value !== "at";
-    if (!input.hidden && !input.value) input.value = toLocalInput(new Date());
+    $("#when-at").hidden = mode !== "at";
+    if (mode === "at") input.value = time || input.value || toLocalInput(new Date());
+  }
+
+  let whenTimer = null;
+
+  for (const radio of document.querySelectorAll('input[name="when"]')) {
+    radio.addEventListener("change", () => {
+      setWhen(whenMode());
+      syncPage();
+      if (state.from && state.to) plan();
+    });
+  }
+
+  $("#when-time").addEventListener("change", () => {
+    // The field reports each part of the date that changes. Wait for a pause,
+    // so that one new time makes one request.
+    clearTimeout(whenTimer);
+    whenTimer = setTimeout(() => {
+      if (state.from && state.to) plan();
+    }, 500);
   });
 
   $("#trip-form").addEventListener("submit", (event) => {
@@ -749,9 +888,135 @@
     plan();
   });
 
-  attachSearch("from");
-  attachSearch("to");
+  $("#retry").addEventListener("click", () => plan());
+
+  // ---------------------------------------------------------------- page layout
+
+  const handle = $("#sheet-handle");
+
+  /** Bring the hint, the Clear button, and the layout values up to date with the state. */
+  function syncPage() {
+    const typed = (which) => !state[which] && $(`#${which}`).value.trim();
+    let hint = "";
+    if (!state.itineraries.length && !$("#status").textContent) {
+      if (typed("from")) hint = "Choose the start from the list of places.";
+      else if (typed("to")) hint = "Choose the end from the list of places.";
+      else if (!state.from && !state.to) hint = `Choose a start and an end. ${map ? "Search above, or tap the map." : "Search above."}`;
+      else if (!state.to) hint = "Now choose the end.";
+      else if (!state.from) hint = "Now choose the start.";
+    }
+    $("#hint").textContent = hint;
+    $("#hint").hidden = !hint;
+
+    $("#clear").hidden = !(state.from || state.to || $("#from").value || $("#to").value
+      || whenMode() === "at" || state.itineraries.length || $("#status").textContent);
+
+    const hasTrips = state.itineraries.length > 0;
+    sheet.classList.toggle("has-trips", hasTrips);
+    handle.hidden = !hasTrips;
+    const closed = phone.matches && sheet.matches(".has-trips.is-closed");
+    handle.setAttribute("aria-expanded", String(!closed));
+    // The closed sheet keeps the list below the screen: the focus must not go there.
+    $("#itineraries").inert = closed;
+
+    // style.css places the sheet and the map buttons with these values.
+    if (hasTrips) sheet.style.setProperty("--sheet-peek", `${sheetPeek()}px`);
+    const root = document.documentElement.style;
+    root.setProperty("--panel-bottom", `${Math.round($("#panel").getBoundingClientRect().bottom)}px`);
+    root.setProperty("--sheet-visible", `${Math.round(sheetVisible())}px`);
+  }
+
+  function setSheetOpen(open) {
+    if (!open) $("#results").scrollTop = 0;
+    sheet.classList.toggle("is-closed", !open);
+    syncPage();
+    // Show the trip in the part of the map that is free now, unless the person moved the map.
+    if (state.fitted) fitTrip();
+  }
+
+  // The handle is a button: a tap or a key changes the position of the sheet.
+  // A drag does the same, and no task needs it.
+  let drag = null; // { y: where the pointer went down, travel: the px between the two positions, moved }
+  let dragDone = false; // a drag changed the position, so the click that ends it is not a tap
+
+  handle.addEventListener("pointerdown", (event) => {
+    handle.setPointerCapture(event.pointerId);
+    drag = { y: event.clientY, travel: sheet.offsetHeight - sheetPeek(), moved: 0 };
+    dragDone = false;
+  });
+
+  handle.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    drag.moved = event.clientY - drag.y;
+    if (Math.abs(drag.moved) < 6 && !sheet.classList.contains("is-dragging")) return;
+    const offset = sheet.classList.contains("is-closed")
+      ? Math.max(-drag.travel, Math.min(0, drag.moved))
+      : Math.min(drag.travel, Math.max(0, drag.moved));
+    sheet.classList.add("is-dragging");
+    sheet.style.setProperty("--sheet-drag", `${offset}px`);
+  });
+
+  const endDrag = () => {
+    if (!drag) return;
+    const { moved } = drag;
+    drag = null;
+    sheet.classList.remove("is-dragging");
+    sheet.style.removeProperty("--sheet-drag");
+    // A shorter move is a tap with an unsteady finger: the click handles it.
+    if (Math.abs(moved) > 24) {
+      dragDone = true;
+      setSheetOpen(moved < 0);
+    }
+  };
+  handle.addEventListener("pointerup", endDrag);
+  handle.addEventListener("pointercancel", endDrag);
+
+  handle.addEventListener("click", () => {
+    if (dragDone) {
+      dragDone = false;
+      return;
+    }
+    setSheetOpen(sheet.classList.contains("is-closed"));
+  });
+
+  // ---------------------------------------------------------------- clear
+
+  function clearTrip() {
+    state.epoch += 1;
+    state.planCounter += 1; // the answer to a request in progress must not fill the list again
+    clearTimeout(whenTimer);
+    popup?.remove();
+    for (const which of ["from", "to"]) {
+      state[which] = null;
+      $(`#${which}`).value = "";
+      state.markers[which]?.remove();
+      search[which].reset();
+    }
+    setWhen("now");
+    $("#when-time").value = "";
+    state.itineraries = [];
+    renderItineraries();
+    select(-1);
+    $("#retry").hidden = true;
+    setStatus("");
+    writeHash();
+    if (map) mapReady.then(() => fitNetwork(true));
+    // The button hides itself, so the focus needs a new place. A field would
+    // open the keyboard of a touch screen: there the focus goes to the card.
+    (window.matchMedia("(pointer: fine)").matches ? $("#from") : $("#panel")).focus();
+  }
+
+  $("#clear").addEventListener("click", clearTrip);
+
+  // The card grows when the date field shows.
+  new ResizeObserver(() => syncPage()).observe($("#panel"));
+  window.addEventListener("resize", () => syncPage());
+  phone.addEventListener("change", () => syncPage());
+
+  search.from = attachSearch("from");
+  search.to = attachSearch("to");
   readHash();
+  syncPage();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch((error) => console.warn("service worker:", error));
