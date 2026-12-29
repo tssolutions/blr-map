@@ -760,6 +760,14 @@
     syncPage();
   }
 
+  function agencyName(leg) {
+    const name = leg.route.agency?.name || "";
+    // The agency name of the Beltline feed ends with a note in parentheses,
+    // "(proposed, not in service)", for other readers of the feed. In the
+    // steps, the "Proposed" tag says it.
+    return isBeltline(leg) ? name.replace(/\s*\([^)]*\)$/, "") : name;
+  }
+
   function steps(itinerary) {
     const row = (kind, time, color, body) => el("li", { class: `step ${kind}` },
       el("span", { class: "step-time" }, clock(time)),
@@ -770,7 +778,7 @@
         el("p", {}, chip(leg), " ", isBeltline(leg) ? el("span", { class: "tag" }, "Proposed") : null),
         el("p", { class: "step-title" }, `Board at ${tidy(leg.from.name)}`),
         // A trip can have no headsign.
-        el("p", { class: "sub" }, [tidy(leg.headsign || ""), duration(leg.duration), leg.route.agency?.name].filter(Boolean).join(" · ")),
+        el("p", { class: "sub" }, [tidy(leg.headsign || ""), duration(leg.duration), agencyName(leg)].filter(Boolean).join(" · ")),
         el("p", {}, `Get off at ${tidy(leg.to.name)} at ${clock(leg.endTime)}`),
       ])
       : row("step-walk", leg.startTime, "", [
