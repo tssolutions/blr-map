@@ -1,6 +1,7 @@
 """Prepare a copy of the MARTA GTFS file for the OTP graph.
 
-The copy has two changes: four more stations, and a later end date.
+The copy has three changes: four more stations, a second set of rail trips
+without those stations, and a later end date.
 
 MARTA trains do not stop at these stations today. The Beltline Transit Study
 proposes them as the transfer points between Beltline rail and MARTA rail.
@@ -10,6 +11,12 @@ runs between the two stations around an infill station also stops there.
 The time at the infill stop is in proportion to its distance between the two
 stations. The later stops keep their times, so the patch ignores the time
 that one more stop costs a real train.
+
+The trip query of OTP can leave out a route, but it cannot leave out a stop.
+So the copy also holds each rail trip as MARTA runs it, on a second route
+that has the id of the first route and "_TODAY" at the end. Each trip query
+must leave out one of the two sets, or a rider sees each train two times.
+scripts/plan_filter.py does this, and it lists the route ids.
 
 A MARTA file is valid for a few months. After its end date, OTP finds no
 MARTA trip at all. The copy moves the end date to the end date of the
@@ -26,10 +33,13 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
+import plan_filter
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "marta" / "google_transit.zip"
 DST = ROOT / "build" / "otp" / "marta-gtfs.zip"
 HEAVY_RAIL = "1"  # GTFS route_type
+TODAY = "_TODAY"  # end of the route, trip, and block ids of the trips without infill stops
 
 
 def read(z, name):
@@ -77,6 +87,17 @@ def extend(calendar, end_date):
     return last
 
 
+def check_filter_routes(rail_routes):
+    """Stop the build if the plan filter does not know the rail routes.
+
+    rail_routes: the ids of the rail routes in the MARTA file.
+    """
+    known = {route.removeprefix("MARTA:") for route in plan_filter.RAIL_WITH_INFILL}
+    if rail_routes != known:
+        raise SystemExit(f"the rail routes of MARTA are {sorted(rail_routes)}; "
+                         "correct RAIL_WITH_INFILL in scripts/plan_filter.py")
+
+
 def main():
     with open(ROOT / "feed" / "src" / "infill.csv", newline="") as f:
         infill = list(csv.DictReader(f))
@@ -86,10 +107,11 @@ def main():
 
     with zipfile.ZipFile(SRC) as zin, zipfile.ZipFile(DST, "w", zipfile.ZIP_DEFLATED) as zout:
         stop_header, stops = read(zin, "stops.txt")
-        _, routes = read(zin, "routes.txt")
-        _, trips = read(zin, "trips.txt")
+        route_header, routes = read(zin, "routes.txt")
+        trip_header, trips = read(zin, "trips.txt")
         rail_routes = {r["route_id"] for r in routes if r["route_type"] == HEAVY_RAIL}
         rail_trips = {t["trip_id"] for t in trips if t["route_id"] in rail_routes}
+        check_filter_routes(rail_routes)
         stop_by_id = {s["stop_id"]: s for s in stops}
 
         def station_name(stop_id):
@@ -124,6 +146,7 @@ def main():
             added = defaultdict(int)
             for trip_id, rows in rail_rows.items():
                 rows.sort(key=lambda r: int(r["stop_sequence"]))
+                w.writerows({**row, "trip_id": trip_id + TODAY} for row in rows)
                 out = [rows[0]]
                 for a, b in zip(rows, rows[1:]):
                     hit = between.get((station_name(a["stop_id"]), station_name(b["stop_id"])))
@@ -150,12 +173,21 @@ def main():
                     w.writerow(row)
         zout.writestr("stop_times.txt", buf.getvalue())
         dump(zout, "stops.txt", stop_header, stops)
+        dump(zout, "routes.txt", route_header, routes + [
+            {**r, "route_id": r["route_id"] + TODAY} for r in routes if r["route_id"] in rail_routes])
+        # A block is the work of one train. The two sets must not share a
+        # block, because OTP lets a rider stay on a train from trip to trip.
+        dump(zout, "trips.txt", trip_header, trips + [
+            {**t, "route_id": t["route_id"] + TODAY, "trip_id": t["trip_id"] + TODAY,
+             "block_id": t["block_id"] and t["block_id"] + TODAY}
+            for t in trips if t["trip_id"] in rail_trips])
         calendar_header, calendar = read(zin, "calendar.txt")
         marta_end = extend(calendar, end_date)
         dump(zout, "calendar.txt", calendar_header, calendar)
 
         for name in zin.namelist():
-            if name not in ("stops.txt", "stop_times.txt", "calendar.txt", "feed_info.txt"):
+            if name not in ("stops.txt", "routes.txt", "trips.txt", "stop_times.txt", "calendar.txt",
+                            "feed_info.txt"):
                 zout.writestr(name, zin.read(name))
         # OTP takes the feed id from feed_info.txt. The MARTA file has none.
         zout.writestr("feed_info.txt",
@@ -166,6 +198,7 @@ def main():
         print(f"{row['stop_name']}: {added[row['stop_id']]} train calls added")
         if not added[row["stop_id"]]:
             raise SystemExit(f"no train passes {row['stop_id']}; check the station names in infill.csv")
+    print(f"{len(rail_trips)} rail trips also written without infill stops")
     print(f"MARTA timetable: end date {marta_end} moved to {end_date}")
     print(f"wrote {DST}")
 

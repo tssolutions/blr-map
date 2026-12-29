@@ -52,6 +52,26 @@
     </div>
   </main>
 
+  <section id="layers" aria-labelledby="layers-title">
+    <h2 id="layers-title">On the map and in trips</h2>
+    <label class="layer">
+      <svg class="swatch" viewBox="0 0 28 20" aria-hidden="true">
+        <path d="M0 8.5h28" stroke="#0E4C7A" stroke-width="3"/>
+        <path d="M0 11.5h28" stroke="#E3262B" stroke-width="3"/>
+        <circle cx="14" cy="10" r="4" fill="#fff" stroke="#14213d" stroke-width="1.6"/>
+      </svg>
+      <span class="layer-text">Beltline rail <small>Proposed routes and stops</small></span>
+      <input id="show-beltline" type="checkbox" role="switch" autocomplete="off" checked>
+    </label>
+    <label class="layer">
+      <svg class="swatch" viewBox="0 0 28 20" aria-hidden="true">
+        <circle cx="14" cy="10" r="6.5" fill="#fff" stroke="#b3541e" stroke-width="2.6"/>
+      </svg>
+      <span class="layer-text">Infill stations <small>Proposed MARTA stations</small></span>
+      <input id="show-infill" type="checkbox" role="switch" autocomplete="off" checked>
+    </label>
+  </section>
+
   <script src="vendor/maplibre-gl.js"></script>
   <script src="config.js"></script>
   <script src="places.js"></script>

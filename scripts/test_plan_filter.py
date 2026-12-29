@@ -108,7 +108,30 @@ class PlanFilterTest(unittest.TestCase):
             "destination": {"label": "Pittsburgh Yards",
                             "location": {"coordinate": {"latitude": 33.7284, "longitude": -84.404}}},
             "time": "2026-12-07T10:00:00-05:00",
+            "exclude": [{"routes": plan_filter.RAIL_TODAY}],
         })
+
+    def test_switches_select_what_otp_leaves_out(self):
+        today = {"routes": plan_filter.RAIL_TODAY}
+        with_infill = {"routes": plan_filter.RAIL_WITH_INFILL}
+        beltline = {"agencies": [plan_filter.BELTLINE_AGENCY]}
+        for switches, exclude in (
+            ({"beltline": True, "infill": True}, [today]),
+            ({"beltline": False, "infill": True}, [today, beltline]),
+            ({"beltline": True, "infill": False}, [with_infill]),
+            ({"beltline": False, "infill": False}, [with_infill, beltline]),
+            ({"infill": False}, [with_infill]),
+        ):
+            with self.subTest(switches=switches):
+                FakeOtp.requests = []
+                self.assertEqual(self.ask(dict(GOOD, **switches))[0], 200)
+                self.assertEqual(FakeOtp.requests[0]["variables"]["exclude"], exclude)
+
+    def test_wrong_switches_are_refused(self):
+        for name in ("beltline", "infill"):
+            for value in (None, 0, 1, "false", [], {}):
+                with self.subTest(name=name, value=value):
+                    self.assertRefused(400, dict(GOOD, **{name: value}))
 
     def test_coordinates_are_rounded(self):
         self.ask(self.changed(from__lat=33.123456789, from__lon=-84))

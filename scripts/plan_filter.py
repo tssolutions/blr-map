@@ -2,15 +2,19 @@
 
 The OTP GraphQL API answers any query, and one small query can make OTP
 build an answer of more than 100 MB. This filter is between the web server
-and OTP. A request to the filter holds a start, an end, and a time, and
-nothing else. The filter checks these values, puts them into the query
+and OTP. A request to the filter holds a start, an end, a time, and two
+switches, and nothing else. The filter checks these values, puts them into the query
 below, and sends that query to OTP on the loopback address. The two place
 labels are the only text of a visitor that OTP reads.
 
 Request:   POST /otp/plan with Content-Type: application/json
            {"from": {"label": "Ponce City Market", "lat": 33.7726, "lon": -84.3655},
             "to": {"label": "Pittsburgh Yards", "lat": 33.7284, "lon": -84.404},
-            "time": "2026-12-07T10:00:00-05:00"}
+            "time": "2026-12-07T10:00:00-05:00",
+            "beltline": true, "infill": true}
+           "beltline" is false for trips without Beltline rail. "infill" is
+           false for trips on MARTA rail without the infill stations. A
+           request can omit each of the two, and then it is true.
 Response:  the JSON answer of OTP to PLAN_QUERY. If the filter refuses the
            request or OTP gives no answer, the response is {"error": "..."}
            with an HTTP status of 400 or more.
@@ -37,8 +41,9 @@ OTP_URL = "http://127.0.0.1:8080/otp/gtfs/v1"
 
 # app/app.js reads the fields of this query. Change both files together.
 PLAN_QUERY = """
-query Plan($origin: PlanLabeledLocationInput!, $destination: PlanLabeledLocationInput!, $time: OffsetDateTime!) {
-  planConnection(origin: $origin, destination: $destination, dateTime: { earliestDeparture: $time }, first: 5) {
+query Plan($origin: PlanLabeledLocationInput!, $destination: PlanLabeledLocationInput!, $time: OffsetDateTime!, $exclude: [TransitFilterSelectInput!]) {
+  planConnection(origin: $origin, destination: $destination, dateTime: { earliestDeparture: $time }, first: 5,
+                 preferences: { transit: { filters: [{ exclude: $exclude }] } }) {
     routingErrors { code description }
     edges {
       node {
@@ -56,6 +61,12 @@ query Plan($origin: PlanLabeledLocationInput!, $destination: PlanLabeledLocation
     }
   }
 }"""
+
+# The graph holds each MARTA rail trip two times: with the infill stations and
+# without them. scripts/patch_marta.py writes the two sets and checks this list.
+RAIL_WITH_INFILL = ["MARTA:30149", "MARTA:30150", "MARTA:30151", "MARTA:30152"]
+RAIL_TODAY = [f"{route}_TODAY" for route in RAIL_WITH_INFILL]
+BELTLINE_AGENCY = "BLR:BLR"
 
 MAX_REQUEST = 4096  # bytes. A request of the app is approximately 200 bytes.
 MAX_ANSWER = 2 * 1024 * 1024  # bytes. An answer with 5 trips is 40 KB to 250 KB.
@@ -116,25 +127,42 @@ def _time(value):
     return value
 
 
+def _switch(request, name):
+    # An open page of an older version of the app sends no switches.
+    value = request.get(name, True)
+    if not isinstance(value, bool):
+        raise Refused(400, f'"{name}" must be true or false')
+    return value
+
+
+def _exclude(beltline, infill):
+    exclude = [{"routes": RAIL_TODAY if infill else RAIL_WITH_INFILL}]
+    if not beltline:
+        exclude.append({"agencies": [BELTLINE_AGENCY]})
+    return exclude
+
+
 def to_query(body):
     """Check the body of a request and make the request to OTP from it.
 
     body: the bytes of the request body.
     Returns the bytes of a GraphQL request with PLAN_QUERY and the checked
     values as its variables.
-    Raises Refused with status 400 if the body is not a start, an end, and a
-    time in the form that the module text shows.
+    Raises Refused with status 400 if the body is not a start, an end, a
+    time, and the two switches in the form that the module text shows.
     """
     try:
         request = json.loads(body.decode("utf-8"), parse_constant=_no_constant)
     except (ValueError, RecursionError):
         raise Refused(400, "the body must be JSON") from None
-    if not isinstance(request, dict) or set(request) != {"from", "to", "time"}:
-        raise Refused(400, 'the body must have "from", "to", and "time", and nothing else')
+    if not isinstance(request, dict) or set(request) - {"beltline", "infill"} != {"from", "to", "time"}:
+        raise Refused(400, 'the body must have "from", "to", and "time", can have "beltline" and "infill", '
+                           'and nothing else')
     variables = {
         "origin": _place(request["from"], "from"),
         "destination": _place(request["to"], "to"),
         "time": _time(request["time"]),
+        "exclude": _exclude(_switch(request, "beltline"), _switch(request, "infill")),
     }
     # The default of json.dumps writes ASCII only.
     return json.dumps({"query": PLAN_QUERY, "variables": variables}).encode("ascii")

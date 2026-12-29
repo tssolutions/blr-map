@@ -138,7 +138,8 @@ for the Northern Loop, and 68 minutes for the Southern Loop.
   today. `scripts/patch_marta.py` adds those stops to a copy of the MARTA
   feed when the OTP graph builds. The time at an infill stop is in
   proportion to its distance between the two stations around it. The patch
-  does not delay the later stops of the train.
+  does not delay the later stops of the train. The copy also keeps each rail
+  trip without these stops, for a user who switches off the infill stations.
 - **Krog Street/Hulsey.** ABI's map puts the infill station approximately
   130 m south of the Beltline stop on Edgewood Avenue. A rider walks between
   the two.

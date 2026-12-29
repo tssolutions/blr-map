@@ -10,6 +10,7 @@
     to: null,
     stations: [], // Beltline rail stops from data/beltline.geojson
     places: [], // the search index of the stations and of data/places.json
+    show: { beltline: true, infill: true }, // the proposed rail that the map and the trips include
     itineraries: [],
     selected: -1,
     markers: {},
@@ -131,18 +132,27 @@
   }
   const map = createMap();
 
-  /** Padding that keeps a fitted view clear of the panel. */
+  /** Padding that keeps a fitted view clear of the panel and of the layer card. */
   function viewPadding(margin) {
     const panel = $("#panel").getBoundingClientRect();
+    const layers = $("#layers").getBoundingClientRect();
+    // On a phone the map buttons and the attribution are at the top too.
+    const buttons = document.querySelector(".maplibregl-ctrl-bottom-right")?.getBoundingClientRect().bottom || 0;
     return window.matchMedia("(max-width: 700px)").matches
-      ? { top: margin, right: margin, left: margin, bottom: panel.height + margin }
-      : { top: margin, right: margin, bottom: margin, left: panel.width + margin + 12 };
+      ? { top: Math.max(layers.bottom, buttons) + margin, right: margin, left: margin, bottom: panel.height + margin }
+      : { top: margin, right: layers.width + margin + 12, bottom: margin, left: panel.width + margin + 12 };
   }
 
   const zoomScaled = (low, high) => ["interpolate", ["linear"], ["zoom"], 10, low, 15, high];
   // Two routes share each track. The Beltline Loop goes to one side of the
   // track line and the other route to the other side, so both stay visible.
   const side = ["match", ["get", "route_id"], "LOOP", 1, -1];
+
+  const LAYERS = {
+    beltline: ["blr-casing", "blr-routes", "blr-stops", "blr-stop-names"],
+    infill: ["infill-stops", "infill-stop-names"],
+  };
+  const STOP_LAYERS = ["blr-stops", "infill-stops"];
 
   const dataReady = fetch("data/beltline.geojson").then((response) => response.json()).then((data) => {
     state.stations = data.features.filter((f) => f.properties.kind === "stop");
@@ -153,6 +163,7 @@
     const data = await dataReady;
     const isRoute = ["==", ["get", "kind"], "route"];
     const isStop = ["==", ["get", "kind"], "stop"];
+    const isInfill = ["==", ["get", "kind"], "infill"];
     const round = { "line-cap": "round", "line-join": "round" };
 
     map.addSource("beltline", { type: "geojson", data });
@@ -182,6 +193,17 @@
       id: "trip-walk", type: "line", source: "trip", filter: ["==", ["get", "walk"], true], layout: round,
       paint: { "line-color": "#55607a", "line-width": zoomScaled(3, 5), "line-dasharray": [0.2, 1.8] },
     });
+    // Below the Beltline stops and wider than them: three infill stations are at
+    // the position of a Beltline stop, and there they show as a ring around it.
+    map.addLayer({
+      id: "infill-stops", type: "circle", source: "beltline", filter: isInfill,
+      paint: {
+        "circle-radius": zoomScaled(5, 11),
+        "circle-color": "#ffffff",
+        "circle-stroke-color": "#b3541e",
+        "circle-stroke-width": zoomScaled(2, 3),
+      },
+    });
     map.addLayer({
       id: "blr-stops", type: "circle", source: "beltline", filter: isStop,
       paint: {
@@ -191,18 +213,21 @@
         "circle-stroke-width": zoomScaled(1, 2),
       },
     });
-    map.addLayer({
-      id: "blr-stop-names", type: "symbol", source: "beltline", filter: isStop, minzoom: 12.6,
+    const stopNames = (id, filter, color, offset) => map.addLayer({
+      id, type: "symbol", source: "beltline", filter, minzoom: 12.6,
       layout: {
         "text-field": ["get", "name"],
         "text-font": [cfg.mapFont],
         "text-size": 11.5,
         "text-anchor": "top",
-        "text-offset": [0, 0.7],
+        "text-offset": [0, offset],
         "text-max-width": 9,
       },
-      paint: { "text-color": "#14213d", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
+      paint: { "text-color": color, "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
     });
+    stopNames("infill-stop-names", isInfill, "#8a3d12", 1.1);
+    stopNames("blr-stop-names", isStop, "#14213d", 0.7);
+    showLayers();
 
     if (!state.from && !state.to) {
       const network = new maplibregl.LngLatBounds();
@@ -210,9 +235,15 @@
       map.fitBounds(network, { padding: viewPadding(30), animate: false });
     }
 
-    map.on("mouseenter", "blr-stops", () => { map.getCanvas().style.cursor = "pointer"; });
-    map.on("mouseleave", "blr-stops", () => { map.getCanvas().style.cursor = ""; });
+    map.on("mouseenter", STOP_LAYERS, () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", STOP_LAYERS, () => { map.getCanvas().style.cursor = ""; });
   });
+
+  function showLayers() {
+    for (const [name, layers] of Object.entries(LAYERS)) {
+      for (const layer of layers) map.setLayoutProperty(layer, "visibility", state.show[name] ? "visible" : "none");
+    }
+  }
 
   let popup = null;
 
@@ -235,10 +266,10 @@
 
   map?.on("click", async (event) => {
     await mapReady;
-    const stop = map.queryRenderedFeatures(event.point, { layers: ["blr-stops"] })[0];
+    const stop = map.queryRenderedFeatures(event.point, { layers: STOP_LAYERS })[0];
     if (stop) {
       const [lon, lat] = stop.geometry.coordinates;
-      openPopup({ lng: lon, lat }, `${stop.properties.name} station`, `Proposed stop. ${stop.properties.routes}`);
+      openPopup({ lng: lon, lat }, `${stop.properties.name} station`, stop.properties.kind === "infill" ? "Proposed MARTA infill station" : `Proposed stop. ${stop.properties.routes}`);
       return;
     }
     const place = openPopup(event.lngLat, "Point on the map", `${event.lngLat.lat.toFixed(5)}, ${event.lngLat.lng.toFixed(5)}`);
@@ -283,10 +314,13 @@
       sub: `Proposed Beltline rail stop. ${f.properties.routes}`,
       lat: f.geometry.coordinates[1],
       lon: f.geometry.coordinates[0],
+      beltline: true,
     }));
     const places = rows.map(([label, sub, lat, lon, minor, ...aliases]) => ({ label, sub, lat, lon, minor: Boolean(minor), aliases }));
     state.places = BLR_PLACES.index([...stations, ...places]);
   }).catch((error) => console.warn("place list:", error));
+
+  const searchable = () => (state.show.beltline ? state.places : state.places.filter((entry) => !entry.place.beltline));
 
   const LOCAL_LIMIT = 5;
   const ADDRESS_WAIT = 150; // milliseconds without a key before the app asks the server
@@ -339,7 +373,7 @@
     // guesses: also show the places of the app's own list that match only with
     // typing errors. The server can have an exact match: "kroger" is not "rogers".
     const show = (text, message, guesses) => {
-      const own = BLR_PLACES.search(state.places, text, LOCAL_LIMIT);
+      const own = BLR_PLACES.search(searchable(), text, LOCAL_LIMIT);
       const local = own.exact || guesses ? own.places : [];
       options = [...local, ...addresses.filter((a) => !local.some((p) => samePlace(a, p)))];
       note = message;
@@ -542,7 +576,7 @@
       const response = await fetch(cfg.planUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ from: place(state.from), to: place(state.to), time: toOffsetIso(when) }),
+        body: JSON.stringify({ from: place(state.from), to: place(state.to), time: toOffsetIso(when), ...state.show }),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();
@@ -551,12 +585,15 @@
 
       const { edges, routingErrors } = result.data.planConnection;
       state.itineraries = edges.map((edge) => normalize(edge.node));
+      // The switches are on the map, away from this list: say here what is off.
+      const off = [state.show.beltline ? null : "Beltline rail", state.show.infill ? null : "infill stations"].filter(Boolean);
+      const without = off.length ? ` Without ${off.join(" or ")}.` : "";
       if (!state.itineraries.length) {
         const code = routingErrors[0]?.code;
-        setStatus(ROUTING_MESSAGES[code] || "No trip found for these two places.", true);
+        setStatus((ROUTING_MESSAGES[code] || "No trip found for these two places.") + without, true);
       } else {
         const count = state.itineraries.length;
-        setStatus(`${count} trip ${count === 1 ? "option" : "options"}, leaving after ${clock(when)}.`);
+        setStatus(`${count} trip ${count === 1 ? "option" : "options"}, leaving after ${clock(when)}.${without}`);
       }
       renderItineraries();
       select(state.itineraries.length ? 0 : -1);
@@ -662,6 +699,7 @@
     const part = (p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)},${encodeURIComponent(p.label)}`;
     const params = [`from=${part(state.from)}`, `to=${part(state.to)}`];
     if ($("#when-mode").value === "at" && $("#when-time").value) params.push(`time=${$("#when-time").value}`);
+    for (const [name, on] of Object.entries(state.show)) if (!on) params.push(`${name}=0`);
     history.replaceState(null, "", `#${params.join("&")}`);
   }
 
@@ -679,9 +717,25 @@
       $("#when-time").value = params.get("time");
       $("#when-time").hidden = false;
     }
+    for (const name of Object.keys(state.show)) setShown(name, params.get(name) !== "0");
     if (from) setEndpoint("from", from, { replan: false });
     if (to) setEndpoint("to", to, { replan: false });
     if (from && to) plan();
+  }
+
+  function setShown(name, on) {
+    state.show[name] = on;
+    $(`#show-${name}`).checked = on;
+  }
+
+  for (const name of Object.keys(state.show)) {
+    $(`#show-${name}`).addEventListener("change", async (event) => {
+      setShown(name, event.target.checked);
+      popup?.remove();
+      if (state.from && state.to) plan();
+      await mapReady;
+      if (map) showLayers();
+    });
   }
 
   $("#when-mode").addEventListener("change", (event) => {

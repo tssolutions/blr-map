@@ -19,8 +19,8 @@ This project has no connection to Atlanta Beltline, Inc. or to MARTA.
 3. `app/` is a progressive web app. It shows a map, searches for places and
    addresses, and asks for trip options.
 4. `scripts/plan_filter.py` is between the app and OTP. The app sends a
-   start, an end, and a time. The filter checks these values and sends OTP
-   one fixed query. No other request gets to OTP.
+   start, an end, a time, and the state of two switches. The filter checks
+   these values and sends OTP one fixed query. No other request gets to OTP.
 5. `scripts/address_search.py` finds addresses, streets, and places for the
    app. It reads one SQLite file and asks no other server.
 
@@ -86,6 +86,15 @@ these three directories.
 
 To see a trip that uses Beltline rail, set the start to "Ponce City Market"
 and the end to "Pittsburgh Yards", and select a time in the day.
+
+Two switches in a card at the edge of the map set what the map and the trips
+include:
+
+- **Infill stations**: the four proposed stations on MARTA rail.
+- **Beltline rail**: the three proposed routes.
+
+The address bar keeps a switch that is off, so a shared link shows the same
+trips.
 
 ## Deploy to a container
 
@@ -185,7 +194,12 @@ clear.
 
 The plan filter sends OTP one query only: `PLAN_QUERY` in
 `scripts/plan_filter.py`. The filter refuses each request that is not a
-start, an end, and a time.
+start, an end, a time, and the two switches.
+
+The graph holds each MARTA rail trip two times: with the infill stations and
+without them. The filter tells OTP to leave out one of the two sets. If MARTA
+changes the ids of its rail routes, `scripts/patch_marta.py` stops the graph
+build. Then correct `RAIL_WITH_INFILL` in `scripts/plan_filter.py`.
 
 1. Edit `PLAN_QUERY` in `scripts/plan_filter.py`.
 2. Edit the code in `app/app.js` that reads the answer.

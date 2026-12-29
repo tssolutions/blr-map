@@ -56,5 +56,9 @@
 {"type": "Feature", "properties": {"kind": "stop", "stop_id": "sc_woodruff", "name": "Woodruff Park", "routes": "Northern Loop, Southern Loop"}, "geometry": {"type": "Point", "coordinates": [-84.388258, 33.756074]}},
 {"type": "Feature", "properties": {"kind": "stop", "stop_id": "sc_peachtree_center", "name": "Peachtree Center", "routes": "Northern Loop, Southern Loop"}, "geometry": {"type": "Point", "coordinates": [-84.387595, 33.758148]}},
 {"type": "Feature", "properties": {"kind": "stop", "stop_id": "sc_carnegie", "name": "Carnegie Way at Ted Turner Drive", "routes": "Northern Loop, Southern Loop"}, "geometry": {"type": "Point", "coordinates": [-84.389618, 33.759669]}},
-{"type": "Feature", "properties": {"kind": "stop", "stop_id": "ce_boulevard", "name": "Edgewood Avenue at Boulevard", "routes": "Northern Loop, Southern Loop"}, "geometry": {"type": "Point", "coordinates": [-84.372275, 33.754328]}}
+{"type": "Feature", "properties": {"kind": "stop", "stop_id": "ce_boulevard", "name": "Edgewood Avenue at Boulevard", "routes": "Northern Loop, Southern Loop"}, "geometry": {"type": "Point", "coordinates": [-84.372275, 33.754328]}},
+{"type": "Feature", "properties": {"kind": "infill", "stop_id": "INFILL_ARMOUR", "name": "Armour Yard"}, "geometry": {"type": "Point", "coordinates": [-84.375741, 33.813811]}},
+{"type": "Feature", "properties": {"kind": "infill", "stop_id": "INFILL_KROG", "name": "Krog Street-Hulsey"}, "geometry": {"type": "Point", "coordinates": [-84.36472, 33.75319]}},
+{"type": "Feature", "properties": {"kind": "infill", "stop_id": "INFILL_MURPHY", "name": "Murphy Crossing"}, "geometry": {"type": "Point", "coordinates": [-84.416422, 33.727626]}},
+{"type": "Feature", "properties": {"kind": "infill", "stop_id": "INFILL_BOONE", "name": "Joseph E Boone"}, "geometry": {"type": "Point", "coordinates": [-84.424005, 33.763724]}}
 ]}

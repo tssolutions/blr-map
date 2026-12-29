@@ -4,6 +4,7 @@ Inputs:
   feed/src/stops.csv          stop positions (kind J is a junction, not a stop)
   feed/src/segments.geojson   the track line between each pair of adjacent stops
   feed/src/service.json       routes, hours, headway, and speed rules
+  feed/src/infill.csv         the infill stations on MARTA rail, for the map only
 
 Outputs: the GTFS text files in feed/, build/beltline-gtfs.zip for OTP, and
 app/data/beltline.geojson, which the app draws on its map.
@@ -211,6 +212,14 @@ def main():
                 "type": "Feature",
                 "properties": {"kind": "stop", "stop_id": node, "name": r["stop_name"],
                                "routes": ", ".join(sorted(served[node]))},
+                "geometry": {"type": "Point", "coordinates": [float(r["stop_lon"]), float(r["stop_lat"])]},
+            })
+    with open(SRC / "infill.csv", newline="") as f:
+        for r in csv.DictReader(f):
+            map_features.append({
+                "type": "Feature",
+                "properties": {"kind": "infill", "stop_id": r["stop_id"],
+                               "name": r["stop_name"].removesuffix(" STATION (PROPOSED)").title()},
                 "geometry": {"type": "Point", "coordinates": [float(r["stop_lon"]), float(r["stop_lat"])]},
             })
     app_data = ROOT / "app" / "data"
