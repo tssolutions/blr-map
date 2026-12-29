@@ -21,14 +21,16 @@ This project has no connection to Atlanta Beltline, Inc. or to MARTA.
 4. `scripts/plan_filter.py` is between the app and OTP. The app sends a
    start, an end, and a time. The filter checks these values and sends OTP
    one fixed query. No other request gets to OTP.
+5. `scripts/address_search.py` finds addresses, streets, and places for the
+   app. It reads one SQLite file and asks no other server.
 
 ## Requirements
 
 - Linux on x86-64, with `bash`, `curl`, and Python 3. The scripts ran with
   Python 3.14.
-- [`uv`](https://docs.astral.sh/uv/), which runs one Python script that
-  needs a package.
-- Approximately 1.1 GB of disk space.
+- [`uv`](https://docs.astral.sh/uv/), which runs the Python scripts
+  that need a package.
+- Approximately 1.4 GB of disk space.
 - Memory: the graph build runs with a heap limit of 8 GB and the server with
   4 GB. The real need is not measured.
 
@@ -57,36 +59,50 @@ these three directories.
    scripts/build_graph.sh
    ```
 
-4. Start OTP. Keep it open.
+4. Download the address data (approximately 90 MB) and build the address
+   file. The build takes approximately 15 seconds.
+
+   ```bash
+   uv run --no-project --with duckdb==1.4.3 scripts/fetch_addresses.py
+   ```
+
+   ```bash
+   uv run --no-project --with pyshp==3.0.3 scripts/build_addresses.py
+   ```
+
+5. Start OTP. Keep it open.
 
    ```bash
    scripts/run_otp.sh
    ```
 
-5. In a second terminal, start the app.
+6. In a second terminal, start the app.
 
    ```bash
    python3 scripts/dev_server.py
    ```
 
-6. Open `http://localhost:8000` in a browser.
+7. Open `http://localhost:8000` in a browser.
 
 To see a trip that uses Beltline rail, set the start to "Ponce City Market"
 and the end to "Pittsburgh Yards", and select a time in the day.
 
 ## Deploy to a container
 
-`deploy/deploy.sh` copies the app, the plan filter, OTP, the JDK, and the
-built graph to a Debian container, and starts three services there:
+`deploy/deploy.sh` copies the app, the plan filter, the address search, OTP,
+the JDK, the built graph, and the address file to a Debian container, and
+starts four services there:
 
 - `blr-otp`: OTP on the loopback address, port 8080.
 - `blr-plan`: the plan filter on the loopback address, port 8081. It runs
   with the `python3` package of Debian.
+- `blr-search`: the address search on the loopback address, port 8082. It
+  uses approximately 70 MB of memory.
 - `caddy`: the app on port 8000. It passes trip-plan requests to the plan
-  filter. It passes no request to OTP.
+  filter, and searches to the address search. It passes no request to OTP.
 
-The container does not build the graph. Build it on this machine first
-(steps 1 to 3 above).
+The container does not build the graph or the address file. Build them on
+this machine first (steps 1 to 4 above).
 
 1. Make sure that `ssh <host>` logs in to the container and that `sudo`
    needs no password there.
@@ -149,6 +165,22 @@ place.
    uv run --no-project --with osmium==4.3.2 scripts/build_places.py
    ```
 
+## Update the address search
+
+| Data | Source | Precision |
+|---|---|---|
+| Addresses in Fulton County and DeKalb County | The address points of the two counties | The building |
+| Addresses in 11 more counties | The US Census Bureau: the first and the last house number of each block | Approximate, on the correct block |
+| Restaurants, shops, and other places | Overture Maps | The building |
+
+1. Delete the files in `data/addresses/` that you want to replace.
+2. Do step 4 of "Run the app" again.
+3. Run `python3 scripts/test_address_search.py`.
+
+Do not add the address points of Gwinnett County: its license does not
+permit you to share them. The terms of Clayton County and Cobb County are not
+clear.
+
 ## Change the trip query
 
 The plan filter sends OTP one query only: `PLAN_QUERY` in
@@ -172,28 +204,17 @@ start, an end, and a time.
 
 ## Outside services
 
-The app sends requests to two services that are not part of this project.
-`app/config.js` sets both. The Content-Security-Policy in `deploy/Caddyfile`
-permits these two hosts only. If you change a service, change the policy
-too.
+The app sends requests to one service that is not part of this project:
+OpenFreeMap, for the map tiles. `app/config.js` sets it. The
+Content-Security-Policy in `deploy/Caddyfile` permits this host only. If you
+change the service, change the policy too. Each request gives the IP address
+of the user to the service. The app shows no notice about these requests.
 
-- **Map tiles:** OpenFreeMap.
-- **Address search:** the public Photon server at `photon.komoot.io`. The app
-  sends these data to this server:
-  - the text that a user types in the start field or the end field, after a
-    pause of 0.7 seconds;
-  - the coordinates of each point that a user clicks on the map, unless the
-    point is a Beltline rail stop;
-  - the new coordinates of a pin, each time a user moves the pin.
+The text that a user types and the points that a user clicks go to the
+address search on your own host. The search writes them to no log.
 
-Each request also gives the IP address of the user to the service. The app
-shows no notice about these requests.
-
-The public Photon server refuses a client that sends many requests in a short
-time. The app then shows a message and continues with its own place list.
-
-These two are defaults for development. They are not a decision for a
-public app.
+This service is a default for development. It is not a decision for a public
+app.
 
 ## Limits
 
@@ -206,6 +227,9 @@ public app.
   only.
 - `scripts/dev_server.py` is for development only. Use `deploy/` for a
   host.
+- The address search does not find the corner of two streets.
+- The address search has no limit for each user. Put a rate limit in front of
+  a public host.
 - The plan filter lets OTP work on 4 requests at one time and refuses the
   rest with status 503. It has no limit for each address. Put a rate limit
   in front of a public host.
@@ -217,4 +241,8 @@ public app.
 - Routes and stops: Beltline Transit Study, Atlanta Beltline, Inc.
 - Transit schedules: Metropolitan Atlanta Rapid Transit Authority.
 - Streets, places, and map: OpenStreetMap contributors.
+- Addresses: Fulton County, Georgia (as is, with no guarantee); DeKalb County,
+  Georgia (CC BY 4.0); US Census Bureau TIGER/Line.
+- Restaurants, shops, and other places: Overture Maps Foundation
+  (CDLA-Permissive-2.0, Apache-2.0, and CC0-1.0).
 - Map library: MapLibre GL JS (BSD 3-Clause; see `app/vendor/`).

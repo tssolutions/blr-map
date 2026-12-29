@@ -1,6 +1,6 @@
 // Settings for the app. Change the services here. The Content-Security-Policy
-// in deploy/Caddyfile also names the hosts of the map tiles and the address
-// search: change them there too.
+// in deploy/Caddyfile also names the host of the map tiles: change it there
+// too.
 window.BLR_CONFIG = {
   // The trip-plan path. It has the same origin as the app. The web server
   // passes it to scripts/plan_filter.py, and the filter asks OTP.
@@ -8,8 +8,9 @@ window.BLR_CONFIG = {
   // Vector map style. OpenFreeMap needs no key.
   mapStyle: "https://tiles.openfreemap.org/styles/positron",
   mapFont: "Noto Sans Regular",
-  // Address search (Photon API). The app sends the typed text to this host.
-  geocoderUrl: "https://photon.komoot.io",
+  // The address search, scripts/address_search.py. It has the same origin too.
+  searchUrl: "/search",
+  reverseUrl: "/reverse",
   // The feed id of the Beltline rail feed in OTP.
   beltlineFeedId: "BLR",
   timeZone: "America/New_York",

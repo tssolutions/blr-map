@@ -251,30 +251,24 @@
 
   // ---------------------------------------------------------------- address search
 
-  function photonLabel(p) {
-    const street = [p.housenumber, p.street].filter(Boolean).join(" ");
-    const main = p.name || street || p.city || "Unnamed place";
-    const rest = [p.name && street, p.district, p.city].filter((part) => part && part !== main);
-    return { main, sub: [...new Set(rest)].join(", ") };
+  async function askSearch(url, body, signal) {
+    // POST, because the text of a search must not get into the log of a proxy.
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (!response.ok) throw new Error(`address search: HTTP ${response.status}`);
+    return response.json(); // { places, exact }
   }
 
-  async function geocode(text, signal) {
-    const [west, south, east, north] = cfg.bbox;
-    const url = `${cfg.geocoderUrl}/api/?q=${encodeURIComponent(text)}&limit=5&lang=en` +
-      `&lat=${cfg.center[1]}&lon=${cfg.center[0]}&bbox=${west},${south},${east},${north}`;
-    const response = await fetch(url, { signal });
-    if (!response.ok) throw new Error(`address search: HTTP ${response.status}`);
-    return (await response.json()).features.map((f) => {
-      const { main, sub } = photonLabel(f.properties);
-      return { label: main, sub, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] };
-    });
-  }
+  const geocode = (text, signal) => askSearch(cfg.searchUrl, { text: Array.from(text).slice(0, 200).join("") }, signal);
 
   async function reverseGeocode(lat, lon) {
     try {
-      const response = await fetch(`${cfg.geocoderUrl}/reverse?lat=${lat}&lon=${lon}&lang=en`);
-      const feature = (await response.json()).features[0];
-      return feature ? photonLabel(feature.properties).main : null;
+      const [place] = (await askSearch(cfg.reverseUrl, { lat, lon })).places;
+      return place ? place.label : null;
     } catch {
       return null;
     }
@@ -295,10 +289,8 @@
   }).catch((error) => console.warn("place list:", error));
 
   const LOCAL_LIMIT = 5;
-  // The public Photon server refuses a client that sends a request for each
-  // key, and then blocks it. Wait until the user stops typing.
-  const ADDRESS_WAIT = 700; // milliseconds
-  const addressCache = new Map(); // typed text -> places from the address search
+  const ADDRESS_WAIT = 150; // milliseconds without a key before the app asks the server
+  const addressCache = new Map(); // typed text -> answer of the address search
 
   function samePlace(a, b) {
     const north = (a.lat - b.lat) * 111000;
@@ -344,8 +336,11 @@
       setEndpoint(which, option);
     };
 
-    const show = (text, message) => {
-      const local = BLR_PLACES.search(state.places, text, LOCAL_LIMIT);
+    // guesses: also show the places of the app's own list that match only with
+    // typing errors. The server can have an exact match: "kroger" is not "rogers".
+    const show = (text, message, guesses) => {
+      const own = BLR_PLACES.search(state.places, text, LOCAL_LIMIT);
+      const local = own.exact || guesses ? own.places : [];
       options = [...local, ...addresses.filter((a) => !local.some((p) => samePlace(a, p)))];
       note = message;
       render();
@@ -354,18 +349,20 @@
     const searchAddresses = async (text) => {
       const mine = request = new AbortController();
       let message = "";
+      let guesses = true;
       try {
-        const places = addressCache.get(text) || await geocode(text, mine.signal);
-        addressCache.set(text, places);
+        const found = addressCache.get(text) || await geocode(text, mine.signal);
+        addressCache.set(text, found);
         if (mine.signal.aborted) return;
-        addresses = places;
+        addresses = found.places;
+        guesses = !found.exact;
       } catch (error) {
         if (mine.signal.aborted) return;
         console.warn(error);
         message = "The address search did not answer. Only stations and well-known places are in this list.";
       }
       const chosen = options[active];
-      show(text, message);
+      show(text, message, guesses);
       if (!options.length && !note) {
         note = "No place found.";
         render();
@@ -389,12 +386,12 @@
       }
       // Keep the earlier addresses that still match, so that the list does
       // not empty at each key.
-      addresses = BLR_PLACES.search(BLR_PLACES.index(addresses), text, addresses.length);
+      addresses = BLR_PLACES.search(BLR_PLACES.index(addresses), text, addresses.length).places;
       if (text.length < 3) {
-        show(text, "");
+        show(text, "", false);
         return;
       }
-      show(text, "Searching for addresses…");
+      show(text, "Searching for addresses…", false);
       timer = setTimeout(() => searchAddresses(text), addressCache.has(text) ? 0 : ADDRESS_WAIT);
     });
 

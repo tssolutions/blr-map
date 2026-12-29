@@ -171,6 +171,30 @@ def ask_otp(otp_url, query):
     return answer
 
 
+def read_body(method, path, paths, headers, body_file):
+    """Check the head of a request and return the bytes of its body.
+
+    paths: the paths that the service answers.
+    Raises Refused if the request is not a JSON POST to one of the paths, or
+    if its body is larger than MAX_REQUEST.
+    """
+    if path not in paths:
+        raise Refused(404, "not found")
+    if method != "POST":
+        raise Refused(405, "use POST")
+    if headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+        raise Refused(415, "the Content-Type must be application/json")
+    length = headers.get("Content-Length", "")
+    if not (length.isascii() and length.isdigit()):
+        raise Refused(411, "the request needs a Content-Length")
+    if int(length) > MAX_REQUEST:
+        raise Refused(413, f"the body must be {MAX_REQUEST} bytes or fewer")
+    try:
+        return body_file.read(int(length))
+    except OSError:
+        raise Refused(408, "the body did not arrive in time") from None
+
+
 class Filter:
     """The check of trip-plan requests in front of one OTP server.
 
@@ -195,21 +219,7 @@ class Filter:
         request.
         """
         try:
-            if path != PATH:
-                raise Refused(404, "not found")
-            if method != "POST":
-                raise Refused(405, "use POST")
-            if headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
-                raise Refused(415, "the Content-Type must be application/json")
-            length = headers.get("Content-Length", "")
-            if not (length.isascii() and length.isdigit()):
-                raise Refused(411, "the request needs a Content-Length")
-            if int(length) > MAX_REQUEST:
-                raise Refused(413, f"the body must be {MAX_REQUEST} bytes or fewer")
-            try:
-                body = body_file.read(int(length))
-            except OSError:
-                raise Refused(408, "the body did not arrive in time") from None
+            body = read_body(method, path, {PATH}, headers, body_file)
             query = to_query(body)
             if not self.active.acquire(blocking=False):
                 raise Refused(503, "the trip planner is busy")

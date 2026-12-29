@@ -1,0 +1,19 @@
+[Unit]
+Description=Address search for the Beltline Rail Map
+After=network.target
+
+[Service]
+User=blr
+Group=blr
+# The search listens on 127.0.0.1:8082. It reads one file and asks no server.
+# -I: Python ignores its environment variables and the user site directory.
+ExecStart=/usr/bin/python3 -I /opt/blr-map/address_search.py --db /opt/blr-map/addresses.db
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

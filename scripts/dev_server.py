@@ -1,8 +1,9 @@
-"""Serve the app and answer its trip-plan requests through scripts/plan_filter.py.
+"""Serve the app, its trip-plan requests, and its address search.
 
-The app and the trip-plan path then have the same origin, and the same
-filter checks each request, as on a real host. The filter asks the local
-OTP server. For development only.
+All paths then have the same origin, as on a real host. The same code
+answers: scripts/plan_filter.py, which asks the local OTP server, and
+scripts/address_search.py, which reads build/addresses.db. For development
+only.
 
 Run with:  python3 scripts/dev_server.py [port]
 """
@@ -11,11 +12,13 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import address_search
 import plan_filter
 
 APP = Path(__file__).resolve().parent.parent / "app"
 OTP = "http://localhost:8080"
 PLAN = plan_filter.Filter(OTP + "/otp/gtfs/v1")
+SEARCH = address_search.AddressSearch()
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -28,6 +31,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path.startswith("/otp/"):
             plan_filter.respond(self, PLAN)
+        elif self.path in (address_search.SEARCH, address_search.REVERSE):
+            plan_filter.respond(self, SEARCH)
         else:
             self.send_error(405)
 

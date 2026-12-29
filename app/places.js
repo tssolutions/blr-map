@@ -63,7 +63,8 @@ window.BLR_PLACES = (() => {
   }
 
   /**
-   * Find the places that match the text, best first.
+   * Find the places that match the text, best first. Return { places, exact }:
+   * "exact" is false if the places match only with typing errors.
    * Each typed word, except a filler word, must match a word of the place, in any order. If a place
    * matches with no typing error, the result has no place that needs one.
    */
@@ -71,7 +72,7 @@ window.BLR_PLACES = (() => {
     const all = toWords(text);
     const main = all.filter((word) => !FILLER.has(word));
     const typed = main.length ? main : all;
-    if (!typed.length) return [];
+    if (!typed.length) return { places: [], exact: false };
     const costs = typed.map(() => new Map());
     const found = [];
     entries.forEach((entry, order) => {
@@ -96,7 +97,10 @@ window.BLR_PLACES = (() => {
     });
     found.sort((a, b) => a.sort - b.sort);
     const exact = found.filter((f) => f.cost < 1);
-    return (exact.length ? exact : found).slice(0, limit).map((f) => f.place);
+    return {
+      places: (exact.length ? exact : found).slice(0, limit).map((f) => f.place),
+      exact: exact.length > 0,
+    };
   }
 
   return { fold, index, search };
