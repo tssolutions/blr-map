@@ -18,6 +18,7 @@
     epoch: 0, // goes up at each clear: work that started before a clear must not finish after it
     tripBounds: null, // the area of the selected trip on the map
     fitted: false, // the app set the map view, and the person did not move it since
+    recent: [], // the trips that the app found, newest first: { from, to, removed }
   };
 
   const sheet = $("#sheet");
@@ -144,15 +145,19 @@
   }
   const map = createMap();
 
-  /** The height in px of the closed sheet: the handle, the switches, and the status. */
+  /** The height in px of the closed sheet: the handle, the switches, and the status or the title of the recent trips. */
   function sheetPeek() {
+    if (sheet.classList.contains("has-recent")) {
+      const head = $(".recent-head");
+      return head.offsetTop + head.offsetHeight;
+    }
     // 14: the space above the status in #results, and some space below it.
     return $("#results").offsetTop + $(".status-row").offsetHeight + 14;
   }
 
   /** The height in px of the part of the sheet that covers the map on a phone. */
   function sheetVisible() {
-    return sheet.matches(".has-trips.is-closed") ? sheetPeek() : sheet.offsetHeight;
+    return sheet.matches(".is-movable.is-closed") ? sheetPeek() : sheet.offsetHeight;
   }
 
   /** Padding that keeps a fitted view clear of the card and of the sheet, which cover the map on a phone. */
@@ -638,7 +643,8 @@
   }
 
   async function plan() {
-    if (!state.from || !state.to) return;
+    const { from, to } = state;
+    if (!from || !to) return;
     const counter = ++state.planCounter;
     const when = whenMode() === "at" && $("#when-time").value
       ? fromLocalInput($("#when-time").value)
@@ -653,7 +659,7 @@
       const response = await fetch(cfg.planUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ from: place(state.from), to: place(state.to), time: toOffsetIso(when), ...state.show }),
+        body: JSON.stringify({ from: place(from), to: place(to), time: toOffsetIso(when), ...state.show }),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();
@@ -671,6 +677,7 @@
       } else {
         const count = state.itineraries.length;
         setStatus(`${count} trip ${count === 1 ? "option" : "options"}, leaving after ${clock(when)}.${without}`);
+        remember(from, to);
       }
       renderItineraries();
       select(state.itineraries.length ? 0 : -1);
@@ -816,6 +823,113 @@
     fitTrip();
   }
 
+  // ---------------------------------------------------------------- recent trips
+
+  // The list is in the storage of the browser only: no server gets it. An entry
+  // has no time and no switch state, because a repeated trip uses the ones that
+  // the page shows.
+  const RECENT_KEY = "blr-recent-trips";
+  const RECENT_LIMIT = 10;
+
+  function readRecent() {
+    const isPlace = (p) => typeof p?.label === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+    try {
+      const saved = JSON.parse(localStorage.getItem(RECENT_KEY));
+      return Array.isArray(saved) ? saved.filter((t) => isPlace(t?.from) && isPlace(t?.to)).slice(0, RECENT_LIMIT) : [];
+    } catch {
+      return []; // the browser blocks the storage, or the text is not JSON
+    }
+  }
+
+  function saveRecent() {
+    const trips = state.recent.filter((trip) => !trip.removed).map(({ from, to }) => ({ from, to }));
+    try {
+      if (trips.length) localStorage.setItem(RECENT_KEY, JSON.stringify(trips));
+      else localStorage.removeItem(RECENT_KEY);
+    } catch (error) {
+      console.warn("recent trips:", error.message); // the list still works until the page closes
+    }
+  }
+
+  function remember(from, to) {
+    const place = ({ label, lat, lon }) => ({ label, lat, lon });
+    const others = state.recent.filter((trip) => !trip.removed && !(samePlace(trip.from, from) && samePlace(trip.to, to)));
+    state.recent = [{ from: place(from), to: place(to) }, ...others].slice(0, RECENT_LIMIT);
+    saveRecent();
+    renderRecent();
+  }
+
+  function repeatTrip({ from, to }) {
+    popup?.remove();
+    setEndpoint("from", from, { replan: false });
+    setEndpoint("to", to);
+    // The list hides itself, so the focus needs a new place: the trip options come here.
+    $("#results").focus();
+  }
+
+  /** Remove trips or put them back. A removed trip keeps its row, with an "Undo" button, until the list hides. */
+  function setRemoved(trips, removed) {
+    for (const trip of trips) trip.removed = removed;
+    saveRecent();
+    renderRecent();
+    syncPage();
+  }
+
+  function renderRecent() {
+    const focusRow = (i, selector) => $("#recent-list").children[i]?.querySelector(selector)?.focus();
+    const undoRow = (text, name, undo) => el("li", { class: "recent-removed" },
+      el("span", {}, text),
+      el("button", { type: "button", class: "quiet", "aria-label": `Undo: ${name}`, onclick: undo }, "Undo"));
+
+    const kept = state.recent.filter((trip) => !trip.removed);
+    const cleared = state.recent.filter((trip) => trip.removed === "all");
+    if (cleared.length) {
+      $("#recent-list").replaceChildren(undoRow("All recent trips removed.", "put back all recent trips", () => {
+        setRemoved(cleared, false);
+        focusRow(0, ".recent-trip");
+      }));
+    } else {
+      $("#recent-list").replaceChildren(...state.recent.map((trip, i) => {
+        const name = `the trip from ${trip.from.label} to ${trip.to.label}`;
+        if (trip.removed) {
+          return undoRow("Trip removed.", `put back ${name}`, () => {
+            setRemoved([trip], false);
+            focusRow(i, ".recent-trip");
+          });
+        }
+        const remove = el("button", {
+          type: "button", class: "recent-remove", title: "Remove", "aria-label": `Remove ${name}`,
+          onclick: () => {
+            setRemoved([trip], true);
+            focusRow(i, "button");
+          },
+        });
+        remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+        return el("li", {},
+          el("button", { type: "button", class: "recent-trip", onclick: () => repeatTrip(trip) },
+            el("span", { class: "place-name" }, trip.to.label), " ",
+            el("small", {}, `From ${trip.from.label}`)),
+          remove);
+      }));
+    }
+    $("#recent-clear").disabled = !kept.length;
+  }
+
+  $("#recent-clear").addEventListener("click", () => {
+    // A trip that was removed before keeps no row: only the last action has an undo.
+    state.recent = state.recent.filter((trip) => !trip.removed);
+    setRemoved(state.recent, "all");
+    $("#recent-list button").focus();
+  });
+
+  // A second tab of the app changed the list.
+  window.addEventListener("storage", (event) => {
+    if (event.key !== RECENT_KEY && event.key !== null) return;
+    state.recent = readRecent();
+    renderRecent();
+    syncPage();
+  });
+
   // ---------------------------------------------------------------- page state
 
   // The address bar holds the trip, so a reload or a shared link shows it again.
@@ -920,15 +1034,31 @@
       || whenMode() === "at" || state.itineraries.length || $("#status").textContent);
 
     const hasTrips = state.itineraries.length > 0;
+    // The recent trips take the place of the trip options while the trip is empty.
+    const hasRecent = state.recent.length > 0 && !hasTrips && !$("#status").textContent
+      && !state.from && !state.to && !$("#from").value && !$("#to").value;
+    if (!hasRecent && state.recent.some((trip) => trip.removed)) {
+      state.recent = state.recent.filter((trip) => !trip.removed);
+      renderRecent();
+    }
+    $("#recent").hidden = !hasRecent;
+
+    const movable = hasTrips || hasRecent;
     sheet.classList.toggle("has-trips", hasTrips);
-    handle.hidden = !hasTrips;
-    const closed = phone.matches && sheet.matches(".has-trips.is-closed");
+    sheet.classList.toggle("has-recent", hasRecent);
+    sheet.classList.toggle("is-movable", movable);
+    handle.hidden = !movable;
+    $("#sheet-handle span").textContent = hasRecent ? "Recent trips" : "Trip options";
+    const closed = phone.matches && sheet.matches(".is-movable.is-closed");
     handle.setAttribute("aria-expanded", String(!closed));
     // The closed sheet keeps the list below the screen: the focus must not go there.
     $("#itineraries").inert = closed;
+    $("#recent-list").inert = closed;
+    // The undo of this button is in the list, so it needs the open sheet.
+    $("#recent-clear").hidden = closed;
 
     // style.css places the sheet and the map buttons with these values.
-    if (hasTrips) sheet.style.setProperty("--sheet-peek", `${sheetPeek()}px`);
+    if (movable) sheet.style.setProperty("--sheet-peek", `${sheetPeek()}px`);
     const root = document.documentElement.style;
     root.setProperty("--panel-bottom", `${Math.round($("#panel").getBoundingClientRect().bottom)}px`);
     root.setProperty("--sheet-visible", `${Math.round(sheetVisible())}px`);
@@ -938,8 +1068,11 @@
     if (!open) $("#results").scrollTop = 0;
     sheet.classList.toggle("is-closed", !open);
     syncPage();
-    // Show the trip in the part of the map that is free now, unless the person moved the map.
-    if (state.fitted) fitTrip();
+    // Show the trip, or the network, in the part of the map that is free now,
+    // unless the person moved the map.
+    if (!state.fitted) return;
+    if (state.tripBounds) fitTrip();
+    else fitNetwork(true);
   }
 
   // The handle is a button: a tap or a key changes the position of the sheet.
@@ -1006,6 +1139,7 @@
     renderItineraries();
     select(-1);
     $("#retry").hidden = true;
+    sheet.classList.remove("is-closed"); // the recent trips show again
     setStatus("");
     writeHash();
     if (map) mapReady.then(() => fitNetwork(true));
@@ -1023,6 +1157,8 @@
 
   search.from = attachSearch("from");
   search.to = attachSearch("to");
+  state.recent = readRecent();
+  renderRecent();
   readHash();
   syncPage();
 

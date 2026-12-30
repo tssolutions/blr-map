@@ -77,12 +77,20 @@
         </label>
       </fieldset>
 
-      <div id="results">
+      <div id="results" tabindex="-1">
         <div class="status-row">
           <p id="status" role="status" aria-live="polite"></p>
           <button type="button" id="retry" hidden>Try again</button>
         </div>
         <p class="hint" id="hint"></p>
+        <section id="recent" aria-labelledby="recent-title" hidden>
+          <div class="recent-head">
+            <h2 id="recent-title">Recent trips</h2>
+            <button type="button" id="recent-clear" class="quiet">Remove all</button>
+          </div>
+          <ul id="recent-list" role="list"></ul>
+          <p class="hint">This list stays on this device.</p>
+        </section>
         <div id="itineraries" role="radiogroup" aria-label="Trip options"></div>
       </div>
     </section>

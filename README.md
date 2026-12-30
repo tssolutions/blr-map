@@ -98,6 +98,11 @@ trips.
 **Clear** empties the start, the end, the time, and the trip options. It does
 not change the two switches.
 
+**Recent trips** lists the last 10 trips that the app found options for. It
+shows while the start and the end are empty. Select a trip to plan it again
+with the time and the switches that the page shows. The list is in the storage
+of the browser, and the app does not send it to a server.
+
 ## Deploy to a container
 
 `deploy/deploy.sh` copies the app, the plan filter, the address search, OTP,
