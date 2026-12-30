@@ -14,8 +14,21 @@
 </head>
 <body>
   <main class="side">
-    <div id="panel" tabindex="-1">
+    <div id="panel" class="is-folded" tabindex="-1">
       <h1>Beltline Rail Map</h1>
+
+      <!-- The short form of the card on a phone. A wide screen does not show it. -->
+      <div id="trip-row">
+        <button type="button" id="row-from" class="trip-end">
+          <span class="pin" aria-hidden="true">A</span><span class="trip-end-text">Start</span>
+        </button>
+        <button type="button" id="row-to" class="trip-end">
+          <span class="pin" aria-hidden="true">B</span><span class="trip-end-text">End</span>
+        </button>
+      </div>
+      <button type="button" id="fold" aria-controls="trip-form" aria-expanded="false" title="Start, end, and time" aria-label="Start, end, and time">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
 
       <form id="trip-form" autocomplete="off">
         <div class="ends">
@@ -52,30 +65,30 @@
       </form>
     </div>
 
-    <section id="sheet" aria-label="Network and trip options">
+    <fieldset id="layers">
+      <legend>On the map and in trips</legend>
+      <label class="layer">
+        <span class="key key-routes" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="layer-text">Beltline rail
+          <small>Proposed routes:
+            <span class="route-key"><i class="route-loop"></i>Beltline Loop</span>
+            <span class="route-key"><i class="route-north"></i>Northern Loop</span>
+            <span class="route-key"><i class="route-south"></i>Southern Loop</span>
+          </small>
+        </span>
+        <input id="show-beltline" type="checkbox" role="switch" autocomplete="off" checked>
+      </label>
+      <label class="layer">
+        <span class="key key-infill" aria-hidden="true"><i></i></span>
+        <span class="layer-text">Infill stations <small>Proposed MARTA stations</small></span>
+        <input id="show-infill" type="checkbox" role="switch" autocomplete="off" checked>
+      </label>
+    </fieldset>
+
+    <section id="sheet" aria-label="Trip options and recent trips">
       <button type="button" id="sheet-handle" aria-controls="results" aria-expanded="true" hidden>
         <span class="visually-hidden">Trip options</span>
       </button>
-
-      <fieldset id="layers">
-        <legend>On the map and in trips</legend>
-        <label class="layer">
-          <span class="key key-routes" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="layer-text">Beltline rail
-            <small>Proposed routes:
-              <span class="route-key"><i class="route-loop"></i>Beltline Loop</span>
-              <span class="route-key"><i class="route-north"></i>Northern Loop</span>
-              <span class="route-key"><i class="route-south"></i>Southern Loop</span>
-            </small>
-          </span>
-          <input id="show-beltline" type="checkbox" role="switch" autocomplete="off" checked>
-        </label>
-        <label class="layer">
-          <span class="key key-infill" aria-hidden="true"><i></i></span>
-          <span class="layer-text">Infill stations <small>Proposed MARTA stations</small></span>
-          <input id="show-infill" type="checkbox" role="switch" autocomplete="off" checked>
-        </label>
-      </fieldset>
 
       <div id="results" tabindex="-1">
         <div class="status-row">
@@ -97,6 +110,11 @@
   </main>
 
   <div id="map" aria-label="Map of Atlanta with the proposed Beltline rail"></div>
+
+  <!-- On a phone, the way back from the view that shows only the map. -->
+  <button type="button" id="map-only-exit" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><span>Plan a trip</span>
+  </button>
 
   <script src="vendor/maplibre-gl.js"></script>
   <script src="config.js"></script>

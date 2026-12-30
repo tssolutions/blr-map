@@ -1,6 +1,7 @@
-/* Layout: a side panel and a map. On a phone the panel splits into a card at
-   the top of the map (the trip) and a sheet at the bottom (the switches and
-   the trip options). app.js uses the same width limit: see "phone" there. */
+/* Layout: a side panel and a map. On a phone the panel splits into layers on
+   the map: a card at the top (the trip), a sheet at the bottom (the trip
+   options), and a panel for the switches that a map button opens. app.js uses
+   the same width limit: see "phone" there. */
 
 :root {
   /* Colour roles. The route colours are the only strong colours on the page,
@@ -197,6 +198,8 @@ button { cursor: pointer; }
 
 #swap svg,
 #clear svg,
+#fold svg,
+#map-only-exit svg,
 .recent-remove svg {
   width: 20px;
   height: 20px;
@@ -209,6 +212,9 @@ button { cursor: pointer; }
 
 #swap:hover,
 #clear:hover,
+#fold:hover,
+.trip-end:hover,
+#map-only-exit:hover,
 #retry:hover,
 .quiet:hover,
 .recent-trip:hover,
@@ -381,32 +387,42 @@ button { cursor: pointer; }
 
 /* ----------------------------------------------- switches and trip options */
 
-#sheet {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--line);
-}
-
-#sheet-handle { display: none; }
+/* These parts are for the phone layout only. */
+#trip-row,
+#fold,
+#map-only-exit,
+.maplibregl-ctrl.phone-only { display: none; }
 
 #layers {
   flex: none;
   min-width: 0;
   margin: 0;
   padding: var(--space-3) var(--space-4) var(--space-2);
-  border: 0;
-  border-bottom: 1px solid var(--line);
+  border: solid var(--line);
+  border-width: 1px 0;
 }
 
+#sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#sheet-handle { display: none; }
+
+/* A legend in its usual place cuts the upper edge of its group. The float
+   makes it a plain first line of the group. */
 #layers legend {
+  float: left;
+  width: 100%;
   padding: 0;
   font-size: var(--text-small);
   color: var(--ink-soft);
 }
 
 .layer {
+  clear: left;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -906,7 +922,10 @@ button { cursor: pointer; }
 
 /* ----------------------------------------------------------------- phone */
 
-/* app.js sets --panel-bottom, --sheet-visible, and --sheet-peek in px. */
+/* app.js sets --panel-bottom, --sheet-visible, and --sheet-peek in px.
+   --panel-bottom is the lower edge of the card in its short form. The open
+   card is a layer above the map buttons, so the sheet and the map buttons do
+   not move when the card opens. */
 @media (max-width: 719px) {
   body {
     display: block;
@@ -918,7 +937,7 @@ button { cursor: pointer; }
     inset: 0;
   }
 
-  /* The card and the sheet become two layers on the map. */
+  /* The card, the switches, and the sheet become layers on the map. */
   .side { display: contents; }
 
   #panel {
@@ -931,6 +950,7 @@ button { cursor: pointer; }
     border: 1px solid var(--line);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
+    transition: transform 0.22s ease-out, visibility 0s;
   }
 
   /* The card has no room for the name. The name is in the page title. */
@@ -944,36 +964,155 @@ button { cursor: pointer; }
     white-space: nowrap;
   }
 
+  /* The card has a short form and an open form. The short form is one row
+     with the two ends. It is in the place of the Start field, so the first
+     row of the card stays where it is when the card opens. app.js changes
+     the height of the form with an animation. */
+  #trip-row {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    right: calc(var(--space-2) + var(--target) + var(--space-2));
+    display: flex;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    background: var(--paper);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.12s ease-out, visibility 0s 0.12s;
+  }
+
+  #panel.is-folded #trip-row {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.12s ease-out;
+  }
+
+  /* A short name gives its spare width to a long one. */
+  .trip-end {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: var(--target);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: 7px 0 0 7px;
+    background: none;
+    text-align: left;
+  }
+
+  .trip-end + .trip-end {
+    border-left: 1px solid var(--line);
+    border-radius: 0 7px 7px 0;
+  }
+
+  /* The ring stays inside the row. */
+  .trip-end:focus-visible { outline-offset: -2px; }
+
+  .trip-end-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+
+  /* No place is chosen: the text is the name of the end, or text that the
+     person typed and did not choose from the list. */
+  .trip-end:not(.is-chosen) .trip-end-text {
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  /* The button is in one place in the two forms of the card: the first row
+     of the right column. The swap button has the second row. */
+  #fold {
+    position: absolute;
+    top: calc(var(--space-2) + 1px);
+    right: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: var(--target);
+    height: var(--target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+  }
+
+  #fold svg {
+    width: 22px;
+    height: 22px;
+    transition: transform 0.22s ease-out;
+  }
+
+  #fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  #swap { grid-row: 2; }
+
+  #trip-form { transition: opacity 0.12s ease-out; }
+
+  /* The folded form keeps the height of its first row, and the card gets its
+     height from it. */
+  #panel.is-folded #trip-form {
+    height: calc(var(--target) + 2px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.12s ease-out, visibility 0s 0.12s;
+  }
+
+  /* The switches are a panel beside the map buttons. The Layers button of
+     app.js opens it. */
+  #layers {
+    position: absolute;
+    z-index: 4;
+    top: calc(var(--panel-bottom, 72px) + 10px);
+    right: calc(47px + env(safe-area-inset-right));
+    width: min(300px, calc(100% - 55px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--shadow);
+  }
+
+  #layers:not(.is-open) { display: none; }
+
   #sheet {
     position: absolute;
     z-index: 2;
     left: 0;
     right: 0;
     bottom: 0;
-    max-height: calc(100% - var(--panel-bottom, 180px) - var(--space-2));
+    max-height: calc(100% - var(--panel-bottom, 72px) - var(--space-2));
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--paper);
     border-top: 1px solid var(--line);
     border-radius: var(--radius) var(--radius) 0 0;
     box-shadow: 0 -4px 20px rgb(20 33 61 / 0.16);
+    transition: transform 0.22s ease-out, visibility 0s;
   }
 
   /* With trip options or recent trips the sheet has two positions. The closed
-     position moves it down until only the handle, the switches, and the
-     status or the title of the list show. */
+     position moves it down until only the handle and the status or the title
+     of the list show. */
   #sheet.has-trips {
-    /* 150px: the part of the map that stays free, with room for the map buttons. */
-    height: clamp(240px, 52%, calc(100% - var(--panel-bottom, 180px) - 150px));
+    /* 230px: the part of the map that stays free, with room for the map
+       buttons. 160px: on a very short screen the list keeps a usable height,
+       and the sheet then covers the last map buttons. */
+    height: clamp(160px, 52%, calc(100% - var(--panel-bottom, 72px) - 230px));
   }
 
   /* One or two recent trips need less height. */
   #sheet.has-recent {
-    max-height: clamp(240px, 52%, calc(100% - var(--panel-bottom, 180px) - 150px));
+    max-height: clamp(160px, 52%, calc(100% - var(--panel-bottom, 72px) - 230px));
   }
 
   #sheet.is-movable {
     transform: translateY(calc(var(--sheet-offset, 0px) + var(--sheet-drag, 0px)));
-    transition: transform 0.22s ease-out;
   }
 
   #sheet.is-movable.is-closed {
@@ -1015,40 +1154,47 @@ button { cursor: pointer; }
 
   #sheet-handle:focus-visible { outline-offset: -4px; }
 
-  #layers {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 var(--space-3);
-    padding: 0 var(--space-3);
-    border-bottom: 0;
+  #results { padding: var(--space-1) var(--space-3) var(--space-3); }
+
+  /* No handle is above the text. */
+  #sheet:not(.is-movable) #results { padding-top: var(--space-3); }
+
+  /* The view that shows only the map: the card goes up and the sheet goes
+     down. 30px: the shadows also leave the page. */
+  body.is-map-only #panel {
+    transform: translateY(calc(-100% - var(--space-2) - env(safe-area-inset-top) - 30px));
+    visibility: hidden;
+    transition: transform 0.22s ease-in, visibility 0s 0.22s;
   }
 
-  #sheet:not(.is-movable) #layers { padding-top: var(--space-1); }
+  body.is-map-only #sheet {
+    transform: translateY(calc(100% + 30px));
+    visibility: hidden;
+    transition: transform 0.22s ease-in, visibility 0s 0.22s;
+  }
 
-  #layers legend {
+  #map-only-exit {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    z-index: 2;
+    left: 50%;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--target);
+    padding: 0 var(--space-4) 0 var(--space-3);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    font-size: var(--text-small);
+    font-weight: 600;
     white-space: nowrap;
   }
 
-  /* Two switches on one line, or one on each line at 320 px. Each switch is
-     at the right end of its part. */
-  .layer {
-    flex: 1 1 auto;
-    gap: 6px;
-  }
-
-  .layer-text small { display: none; }
-
-  #results { padding: var(--space-1) var(--space-3) var(--space-3); }
-
   /* The card covers the top of the map and the sheet covers the bottom. */
-  .maplibregl-ctrl-top-right { top: var(--panel-bottom, 180px); }
+  .maplibregl-ctrl-top-right { top: var(--panel-bottom, 72px); }
 
   .maplibregl-ctrl-bottom-left,
   .maplibregl-ctrl-bottom-right {
@@ -1056,8 +1202,44 @@ button { cursor: pointer; }
     transition: bottom 0.22s ease-out;
   }
 
+  /* The buttons of app.js in the column of the map buttons. They have the
+     size and the look of the buttons of the map. */
+  .maplibregl-ctrl.phone-only { display: block; }
+
+  .phone-only button {
+    position: relative;
+    border-radius: 4px;
+  }
+
+  /* The target is larger than the button: the space around it is free. */
+  .phone-only button::after {
+    content: "";
+    position: absolute;
+    inset: -5px -10px;
+  }
+
+  .phone-only svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    margin: 5px;
+    fill: none;
+    stroke: #333;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The fill shows that the panel of the button is open, or that its view is
+     on. The view also changes the picture of its button. */
+  .phone-only button[aria-expanded="true"],
+  .phone-only button[aria-pressed="true"] { background-color: var(--ink); }
+
+  .phone-only button[aria-expanded="true"] svg,
+  .phone-only button[aria-pressed="true"] svg { stroke: var(--paper); }
+
   #map.no-map {
-    padding: calc(var(--panel-bottom, 180px) + var(--space-4)) var(--space-5) calc(var(--sheet-visible, 120px) + var(--space-4));
+    padding: calc(var(--panel-bottom, 72px) + var(--space-4)) var(--space-5) calc(var(--sheet-visible, 120px) + var(--space-4));
   }
 }
 
@@ -1071,7 +1253,7 @@ button { cursor: pointer; }
 /* Forced colours replace each background. These parts carry a colour of the
    data or show a state by their fill, so they keep their own colours. */
 @media (forced-colors: active) {
-  .pin, .map-pin, .chip, .key i, .route-key i, .step-line, .layer input, .segmented span, #status.error::before {
+  .pin, .map-pin, .chip, .key i, .route-key i, .step-line, .layer input, .segmented span, #status.error::before, .phone-only button {
     forced-color-adjust: none;
   }
 

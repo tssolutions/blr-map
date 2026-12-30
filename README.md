@@ -87,10 +87,17 @@ these three directories.
 To see a trip that uses Beltline rail, set the start to "Ponce City Market"
 and the end to "Pittsburgh Yards", and select a time in the day.
 
-Two switches above the trip options set what the map and the trips include:
+Two switches set what the map and the trips include. On a wide screen they
+are above the trip options. On a phone, the layers button on the map opens
+them.
 
 - **Infill stations**: the four proposed stations on MARTA rail.
 - **Beltline rail**: the three proposed routes.
+
+On a phone, the trip form is one row with the start and the end. Tap the
+start or the end to open the form. The form folds again when the app looks
+for trips, and when you touch the map. The last map button shows only the
+map.
 
 The address bar keeps a switch that is off, so a shared link shows the same
 trips.

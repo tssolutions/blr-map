@@ -22,9 +22,16 @@
   };
 
   const sheet = $("#sheet");
+  const panel = $("#panel");
   // Below this width the panel is a card and a sheet on the map. style.css has
   // the same limit.
   const phone = window.matchMedia("(max-width: 719px)");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // The phone layout only. folded: the card shows its short form. mapOnly: the
+  // card and the sheet are out of view.
+  const view = { folded: true, mapOnly: false };
+  // The transitions of style.css have the same time.
+  const MOTION = { duration: 220, easing: "ease-out" };
   const search = {}; // from, to: the place search of each field
 
   // ---------------------------------------------------------------- time
@@ -145,7 +152,7 @@
   }
   const map = createMap();
 
-  /** The height in px of the closed sheet: the handle, the switches, and the status or the title of the recent trips. */
+  /** The height in px of the closed sheet: the handle, and the status or the title of the recent trips. */
   function sheetPeek() {
     if (sheet.classList.contains("has-recent")) {
       const head = $(".recent-head");
@@ -157,16 +164,28 @@
 
   /** The height in px of the part of the sheet that covers the map on a phone. */
   function sheetVisible() {
+    if (view.mapOnly) return 0;
     return sheet.matches(".is-movable.is-closed") ? sheetPeek() : sheet.offsetHeight;
+  }
+
+  /**
+   * The lower edge in px of the card in its short form. The phone layout uses
+   * this edge also while the card is open: the open card is a layer above the
+   * map, and it folds before the person looks at the map again.
+   */
+  function cardRest() {
+    return panel.offsetTop + panel.offsetHeight - $("#trip-form").offsetHeight + $("#trip-row").offsetHeight;
   }
 
   /** Padding that keeps a fitted view clear of the card and of the sheet, which cover the map on a phone. */
   function viewPadding(margin) {
     if (!phone.matches) return { top: margin, right: margin, bottom: margin, left: margin };
     const edge = Math.min(margin, 24);
-    const top = $("#panel").getBoundingClientRect().bottom + edge;
+    const top = (view.mapOnly ? 0 : cardRest()) + edge;
+    // 16: the space below the button that ends the view of only the map.
+    const cover = view.mapOnly ? $("#map-only-exit").offsetHeight + 16 : sheetVisible();
     // MapLibre refuses a padding that leaves no room for the view.
-    const bottom = Math.min(sheetVisible() + edge, Math.max(window.innerHeight - top - 80, 0));
+    const bottom = Math.min(cover + edge, Math.max(window.innerHeight - top - 80, 0));
     // 44: the map buttons are at the right edge, below the card.
     return { top, right: edge + 44, bottom, left: edge };
   }
@@ -294,6 +313,13 @@
     state.fitted = true;
   }
 
+  /** Show the trip, or the network, in the part of the map that is free now, unless the person moved the map. */
+  function refit() {
+    if (!map || !state.fitted) return;
+    if (state.tripBounds) fitTrip();
+    else fitNetwork(true);
+  }
+
   function showLayers() {
     for (const [name, layers] of Object.entries(LAYERS)) {
       for (const layer of layers) map.setLayoutProperty(layer, "visibility", state.show[name] ? "visible" : "none");
@@ -301,6 +327,9 @@
   }
 
   let popup = null;
+  // The last press on the page put the open card or the panel of the switches
+  // away. If that press was a tap on the map, it does not also choose a point.
+  let putAway = false;
 
   function openPopup(lngLat, title, sub) {
     popup?.remove();
@@ -320,6 +349,7 @@
   }
 
   map?.on("click", async (event) => {
+    if (putAway) return;
     await mapReady;
     const stop = map.queryRenderedFeatures(event.point, { layers: STOP_LAYERS })[0];
     if (stop) {
@@ -553,7 +583,11 @@
     }
     state.markers[which]?.setLngLat([place.lon, place.lat]).addTo(map);
     syncPage();
-    if (replan && state.from && state.to) plan();
+    if (replan && state.from && state.to) {
+      // The trip is complete. The person looks at the trip options next.
+      setFolded(true);
+      plan();
+    }
   }
 
   $("#swap").addEventListener("click", () => {
@@ -654,6 +688,8 @@
     const place = (p) => ({ label: Array.from(String(p.label)).slice(0, 200).join(""), lat: p.lat, lon: p.lon });
 
     $("#retry").hidden = true;
+    // The answer shows in the sheet.
+    setMapOnly(false);
     setStatus("Looking for trips…", "busy");
     try {
       const response = await fetch(cfg.planUrl, {
@@ -1015,8 +1051,13 @@
   // ---------------------------------------------------------------- page layout
 
   const handle = $("#sheet-handle");
+  const foldButton = $("#fold");
+  const layersPanel = $("#layers");
+  const exitButton = $("#map-only-exit");
+  let lastVisible = 0; // the result of sheetVisible() at the last syncPage(), or 0 for "do not compare"
+  let lastClosed = false;
 
-  /** Bring the hint, the Clear button, and the layout values up to date with the state. */
+  /** Bring the hint, the Clear button, the short form of the card, and the layout values up to date with the state. */
   function syncPage() {
     const typed = (which) => !state[which] && $(`#${which}`).value.trim();
     let hint = "";
@@ -1032,6 +1073,15 @@
 
     $("#clear").hidden = !(state.from || state.to || $("#from").value || $("#to").value
       || whenMode() === "at" || state.itineraries.length || $("#status").textContent);
+
+    for (const which of ["from", "to"]) {
+      const name = which === "from" ? "Start" : "End";
+      const text = $(`#${which}`).value.trim();
+      const button = $(`#row-${which}`);
+      button.querySelector(".trip-end-text").textContent = text || name;
+      button.classList.toggle("is-chosen", Boolean(state[which]));
+      button.setAttribute("aria-label", text ? `${name}: ${text}` : `Choose the ${name.toLowerCase()}`);
+    }
 
     const hasTrips = state.itineraries.length > 0;
     // The recent trips take the place of the trip options while the trip is empty.
@@ -1057,22 +1107,30 @@
     // The undo of this button is in the list, so it needs the open sheet.
     $("#recent-clear").hidden = closed;
 
+    exitButton.querySelector("span").textContent = hasTrips ? "Show trip options" : "Plan a trip";
+
     // style.css places the sheet and the map buttons with these values.
     if (movable) sheet.style.setProperty("--sheet-peek", `${sheetPeek()}px`);
     const root = document.documentElement.style;
-    root.setProperty("--panel-bottom", `${Math.round($("#panel").getBoundingClientRect().bottom)}px`);
-    root.setProperty("--sheet-visible", `${Math.round(sheetVisible())}px`);
+    const visible = Math.round(sheetVisible());
+    if (phone.matches) root.setProperty("--panel-bottom", `${Math.round(cardRest())}px`);
+    root.setProperty("--sheet-visible", `${visible}px`);
+
+    // A sheet that gets higher moves up to its new height: it does not jump.
+    // A change of position has its own transition in style.css.
+    if (phone.matches && lastVisible && visible > lastVisible && !closed && !lastClosed && !view.mapOnly
+      && !reducedMotion.matches && sheet.animate) {
+      sheet.animate([{ transform: `translateY(${visible - lastVisible}px)` }, { transform: "translateY(0)" }], MOTION);
+    }
+    lastVisible = phone.matches && !view.mapOnly ? visible : 0;
+    lastClosed = closed;
   }
 
   function setSheetOpen(open) {
     if (!open) $("#results").scrollTop = 0;
     sheet.classList.toggle("is-closed", !open);
     syncPage();
-    // Show the trip, or the network, in the part of the map that is free now,
-    // unless the person moved the map.
-    if (!state.fitted) return;
-    if (state.tripBounds) fitTrip();
-    else fitNetwork(true);
+    refit();
   }
 
   // The handle is a button: a tap or a key changes the position of the sheet.
@@ -1120,6 +1178,127 @@
     setSheetOpen(sheet.classList.contains("is-closed"));
   });
 
+  // ---------------------------------------------------------------- card, switches, and map view of a phone
+
+  /**
+   * Show the short form or the open form of the card. A wide screen has only
+   * the open form: there this function does nothing that shows.
+   * focus: "from" or "to", the field that gets the focus when the card opens.
+   */
+  function setFolded(folded, focus) {
+    const form = $("#trip-form");
+    const changed = folded !== view.folded;
+    const active = document.activeElement;
+    const before = form.offsetHeight;
+    view.folded = folded;
+    panel.classList.toggle("is-folded", folded);
+    foldButton.setAttribute("aria-expanded", String(!folded));
+    if (!phone.matches) return;
+
+    if (changed && !reducedMotion.matches && form.animate) {
+      // The clip keeps the lower rows in the card while its height changes.
+      // -4px: the focus ring of a field is outside the form.
+      const clipPath = "inset(-4px -4px 0 -4px)";
+      form.animate([{ height: `${before}px`, clipPath }, { height: `${form.offsetHeight}px`, clipPath }], MOTION);
+    }
+    // The form hides, so the focus goes to the card, as after a clear. On a
+    // touch screen the keyboard goes away with it.
+    if (folded && form.contains(active)) panel.focus();
+    if (!folded && focus) $(`#${focus}`).focus();
+  }
+
+  for (const which of ["from", "to"]) {
+    $(`#row-${which}`).addEventListener("click", () => setFolded(false, which));
+  }
+  foldButton.addEventListener("click", () => setFolded(!view.folded));
+
+  const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+  const ICON_LAYERS = svg('<path d="M12 4 3 9l9 5 9-5-9-5Z"/><path d="m3 14 9 5 9-5"/>');
+  const ICON_EXPAND = svg('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>');
+  const ICON_REDUCE = svg('<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>');
+
+  /** Add a button to the column of the map buttons. style.css shows it in the phone layout only. */
+  function mapButton(label, attrs, icon) {
+    const button = el("button", { type: "button", title: label, "aria-label": label, ...attrs });
+    button.innerHTML = icon;
+    const group = el("div", { class: "maplibregl-ctrl maplibregl-ctrl-group phone-only" }, button);
+    if (map) {
+      map.addControl({ onAdd: () => group, onRemove: () => group.remove() }, "top-right");
+    } else {
+      // Without a map the page has no column of map buttons.
+      const column = $("#map .maplibregl-ctrl-top-right") || $("#map").appendChild(el("div", { class: "maplibregl-ctrl-top-right" }));
+      column.append(group);
+    }
+    return button;
+  }
+
+  // On a phone the switches are a panel that this button opens.
+  const layersButton = mapButton("Beltline rail and infill stations", { "aria-expanded": "false", "aria-controls": "layers" }, ICON_LAYERS);
+
+  function setLayersOpen(open) {
+    layersPanel.classList.toggle("is-open", open);
+    layersButton.setAttribute("aria-expanded", String(open));
+  }
+
+  layersButton.addEventListener("click", () => {
+    const open = !layersPanel.classList.contains("is-open");
+    setLayersOpen(open);
+    // The panel is before the map in the page: the Tab key does not go from the button to it.
+    if (open) $("#show-beltline").focus();
+  });
+
+  for (const node of [layersPanel, layersButton]) {
+    node.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !layersPanel.classList.contains("is-open")) return;
+      setLayersOpen(false);
+      layersButton.focus();
+    });
+  }
+
+  // A press outside the open card or outside the panel of the switches puts it
+  // away: the person went on to a different part of the page.
+  document.addEventListener("pointerdown", (event) => {
+    putAway = false;
+    if (!phone.matches) return;
+    if (!view.folded && !panel.contains(event.target)) {
+      setFolded(true);
+      putAway = true;
+    }
+    if (layersPanel.classList.contains("is-open") && !layersPanel.contains(event.target) && !layersButton.contains(event.target)) {
+      setLayersOpen(false);
+      putAway = true;
+    }
+  }, true);
+
+  // The view that shows only the map. Without a map it has nothing to show.
+  const mapOnlyButton = map ? mapButton("Show only the map", { "aria-pressed": "false" }, ICON_EXPAND) : null;
+
+  function setMapOnly(on) {
+    if (on === view.mapOnly) return;
+    if (on) {
+      setFolded(true);
+      setLayersOpen(false);
+    }
+    view.mapOnly = on;
+    document.body.classList.toggle("is-map-only", on);
+    mapOnlyButton.setAttribute("aria-pressed", String(on));
+    mapOnlyButton.innerHTML = on ? ICON_REDUCE : ICON_EXPAND;
+    // The card and the sheet are out of view: the focus must not go there.
+    panel.inert = on;
+    sheet.inert = on;
+    if (!on && document.activeElement === exitButton) mapOnlyButton.focus();
+    exitButton.hidden = !on;
+    // The button shows after the sheet left its place.
+    if (on && !reducedMotion.matches && exitButton.animate) {
+      exitButton.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: 150, fill: "backwards", easing: "ease-out" });
+    }
+    syncPage();
+    refit();
+  }
+
+  mapOnlyButton?.addEventListener("click", () => setMapOnly(!view.mapOnly));
+  exitButton.addEventListener("click", () => setMapOnly(false));
+
   // ---------------------------------------------------------------- clear
 
   function clearTrip() {
@@ -1145,15 +1324,26 @@
     if (map) mapReady.then(() => fitNetwork(true));
     // The button hides itself, so the focus needs a new place. A field would
     // open the keyboard of a touch screen: there the focus goes to the card.
-    (window.matchMedia("(pointer: fine)").matches ? $("#from") : $("#panel")).focus();
+    // On a phone the card also goes back to its short form, which has no field.
+    setFolded(true);
+    (window.matchMedia("(pointer: fine)").matches && !phone.matches ? $("#from") : panel).focus();
   }
 
   $("#clear").addEventListener("click", clearTrip);
 
-  // The card grows when the date field shows.
-  new ResizeObserver(() => syncPage()).observe($("#panel"));
-  window.addEventListener("resize", () => syncPage());
-  phone.addEventListener("change", () => syncPage());
+  // A new size of the window is not a change of the sheet: it gets no animation.
+  const resync = () => {
+    lastVisible = 0;
+    syncPage();
+  };
+  window.addEventListener("resize", resync);
+  phone.addEventListener("change", () => {
+    if (!phone.matches) {
+      setMapOnly(false);
+      setLayersOpen(false);
+    }
+    resync();
+  });
 
   search.from = attachSearch("from");
   search.to = attachSearch("to");
