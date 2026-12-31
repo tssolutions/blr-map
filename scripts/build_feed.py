@@ -1,9 +1,10 @@
 """Build the Beltline rail GTFS feed from the files in feed/src/.
 
 Inputs:
-  feed/src/stops.csv          stop positions (kind J is a junction, not a stop)
+  feed/src/stops.csv          stop positions (kind J is a point on the track, not a stop)
   feed/src/segments.geojson   the track line between each pair of adjacent stops
-  feed/src/service.json       routes, hours, headway, and speed rules
+  feed/src/run_times.csv      the run time and the signal delay between stops
+  feed/src/service.json       routes, hours, headway, stop time, and cycle times
   feed/src/infill.csv         the infill stations on MARTA rail, for the map only
 
 Outputs: the GTFS text files in feed/, build/beltline-gtfs.zip for OTP, and
@@ -22,8 +23,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "feed" / "src"
 OUT = ROOT / "feed"
-MPH = 1609.344 / 3600  # metres per second in one mile per hour
-ROUND_TO = 15  # seconds; each run time between two stops is a multiple of this
 
 
 def seconds(text):
@@ -52,7 +51,10 @@ def load():
         segments[(a, b)] = coords
         # A one-way pair has its own traced line, so do not overwrite it.
         segments.setdefault((b, a), coords[::-1])
-    return nodes, segments, json.load(open(SRC / "service.json"))
+    with open(SRC / "run_times.csv", newline="") as f:
+        run_times = {(r["route_id"], int(r["direction_id"]), r["from_stop"], r["to_stop"]):
+                     int(r["run_seconds"]) + int(r["signal_seconds"]) for r in csv.DictReader(f)}
+    return nodes, segments, run_times, json.load(open(SRC / "service.json"))
 
 
 def ring_for(direction, paths, terminal):
@@ -69,24 +71,34 @@ def ring_for(direction, paths, terminal):
     return ring[i:] + ring[:i] + [terminal]
 
 
+def place(laps, headway):
+    """Choose when each direction of each route leaves its terminal.
+
+    Returns two dicts with the keys of laps: the seconds after each headway
+    slot at which the direction leaves its terminal, and the smallest gap in
+    seconds to a train of another route on any shared section.
+    """
+    links = {k: {(a[0], b[0]): a[2] for a, b in zip(lap, lap[1:])} for k, (lap, *_) in laps.items()}
+
+    def smallest_gap(key, offset, others):
+        gaps = [abs((offset + t - offsets[o] - links[o][link] + headway // 2) % headway - headway // 2)
+                for o in others for link, t in links[key].items() if link in links[o]]
+        return min(gaps, default=headway)
+
+    # The directions share track in a ring: each one meets two others. Place
+    # each next to one that has its time. Any other order fixes two of them
+    # independently, and the one between them cannot be even with both.
+    offsets, waiting = {}, list(links)
+    while waiting:
+        key = next((k for k in waiting if any(links[k].keys() & links[o].keys() for o in offsets)), waiting[0])
+        waiting.remove(key)
+        offsets[key] = max(range(headway), key=lambda x: smallest_gap(key, x, list(offsets)))
+    return offsets, {k: smallest_gap(k, offsets[k], [o for o in links if o != k]) for k in links}
+
+
 def main():
-    nodes, segments, service = load()
-    street = {frozenset(p) for p in service["street_segments"]}
-    length = {k: sum(haversine(p, q) for p, q in zip(v, v[1:])) for k, v in segments.items()}
-
-    # The speed off the street comes from the one run time that the study
-    # gives: Donald Lee Hollowell Parkway to Armour Yard.
-    anchor = service["run_time_anchor"]
-    anchor_m = sum(length[(a, b)] for a, b in zip(anchor["path"], anchor["path"][1:]))
-    corridor_speed = anchor_m / anchor["seconds"]
-    street_speed = service["street_speed_mph"] * MPH
-    print(f"speed off the street: {corridor_speed / MPH:.1f} mph "
-          f"({anchor_m / 1609.344:.2f} miles in {anchor['seconds'] / 60:.1f} minutes)")
-
-    def run_time(a, b):
-        speed = street_speed if frozenset((a, b)) in street else corridor_speed
-        return max(ROUND_TO, round(length[(a, b)] / speed / ROUND_TO) * ROUND_TO)
-
+    nodes, segments, run_times, service = load()
+    dwell = service["dwell_seconds"]
     headway = service["headway_minutes"] * 60
     first, last = seconds(service["first_time"]), seconds(service["last_time"])
     service_id = service["calendar"]["service_id"]
@@ -96,32 +108,33 @@ def main():
         if r["kind"] != "J":
             stops_out.append([node, r["stop_name"], r["stop_lat"], r["stop_lon"], 1])
 
-    # Two routes share each part of the network. phases holds, for each pair
-    # (stop, next stop), the seconds after each headway slot at which a train
-    # of an earlier route leaves that stop toward that next stop.
-    phases = {}
+    laps = {}  # (route, direction) -> (lap, lap time, miles)
     map_features, served = [], {node: set() for node in nodes}
     for route in service["routes"]:
         rid = route["route_id"]
         routes_out.append([rid, service["agency"]["agency_id"], route["route_short_name"],
                            route["route_long_name"], 0, route["route_color"], route["route_text_color"]])
         for d, direction in enumerate(route["directions"]):
-            ring = ring_for(direction, service["paths"], route["terminal"])
+            terminal = direction["terminal"]
+            ring = ring_for(direction, service["paths"], terminal)
 
-            # One lap: the stops with the time and the distance from the terminal.
+            # One lap: each stop with its arrival and departure in seconds after
+            # the train leaves the terminal, and its distance from the terminal.
             lap, shape, t, dist = [], [], 0, 0.0
             for i, node in enumerate(ring):
                 if i:
                     prev = ring[i - 1]
-                    t += run_time(prev, node)
                     line = segments[(prev, node)]
                     for p, q in zip(line, line[1:]):
                         dist += haversine(p, q)
                         shape.append((q, dist))
                 else:
                     shape.append((segments[(node, ring[1])][0], 0.0))
-                if nodes[node]["kind"] != "J":
-                    lap.append((node, t, dist))
+                if nodes[node]["kind"] == "J":
+                    continue
+                arrive = t + run_times[(rid, d, lap[-1][0], node)] if lap else 0
+                t = arrive + dwell if 0 < i < len(ring) - 1 else arrive
+                lap.append((node, arrive, t, dist))
             lap_time = t
             shape_id = f"{rid}_{d}"
             for seq, ((lon, lat), sd) in enumerate(shape, 1):
@@ -135,30 +148,23 @@ def main():
                                "color": "#" + route["route_color"]},
                 "geometry": {"type": "LineString", "coordinates": line if d == 0 else line[::-1]},
             })
-            for node, _, _ in lap:
+            for node, *_ in lap:
                 served[node].add(route["route_long_name"])
 
-            # Choose the minute at which this route leaves its terminal. The
-            # choice makes the smallest gap to a train of another route, on any
-            # shared section, as large as possible. A fixed headway on each
-            # route cannot give an even gap on every shared section.
-            links = [((a[0], b[0]), a[1]) for a, b in zip(lap, lap[1:])]
+            laps[(rid, d)] = lap, lap_time, dist / 1609.344
 
-            def smallest_gap(offset):
-                gaps = [
-                    min((offset + tt - other) % headway, (other - offset - tt) % headway)
-                    for key, tt in links for other in phases.get(key, [])
-                ]
-                return min(gaps) if gaps else headway
-            offset = max(range(0, headway, 60), key=smallest_gap)
-            shared_gap = smallest_gap(offset)
-            for key, tt in links:
-                phases.setdefault(key, []).append((offset + tt) % headway)
+    offsets, gaps = place(laps, headway)
+    for route in service["routes"]:
+        rid = route["route_id"]
+        for d, direction in enumerate(route["directions"]):
+            lap, lap_time, miles = laps[(rid, d)]
+            offset, shape_id = offsets[(rid, d)], f"{rid}_{d}"
 
-            # A vehicle starts its next lap at the first departure slot after it
-            # arrives. The trips of one vehicle share a block_id, so a rider can
-            # stay on the train through the terminal.
-            cycle = math.ceil((lap_time + 60) / headway) * headway
+            # A vehicle starts a lap each cycle. The trips of one vehicle share a
+            # block_id, so a rider can stay on the train through the terminal.
+            cycle = route["cycle_minutes"] * 60
+            if cycle % headway or cycle <= lap_time:
+                raise ValueError(f"the cycle of {rid} does not fit its lap and its headway")
             vehicles = cycle // headway
             start = first - (first % headway) + offset
             while start + lap_time > first:
@@ -166,20 +172,22 @@ def main():
             start += headway
             made = 0
             while start <= last:
-                # Trains run only between the first and the last time of the day.
-                rows = [(n, start + tt, sd) for n, tt, sd in lap if first <= start + tt <= last]
+                # Trains run only between the first and the last time of the day. A
+                # train that stands at a stop at the first time starts its day there.
+                rows = [(n, max(start + arrive, first), start + leave, sd) for n, arrive, leave, sd in lap
+                        if first <= start + leave <= last]
                 if len(rows) >= 2:
                     trip_id = f"{rid}_{d}_{clock(start).replace(':', '')}"
                     block = f"{rid}_{d}_{(start // headway) % vehicles}"
                     trips_out.append([rid, service_id, trip_id, direction["headsign"], d, block, shape_id])
-                    for seq, (n, when, sd) in enumerate(rows, 1):
-                        times_out.append([trip_id, clock(when), clock(when), n, seq, round(sd)])
+                    for seq, (n, arrive, leave, sd) in enumerate(rows, 1):
+                        times_out.append([trip_id, clock(arrive), clock(leave), n, seq, round(sd)])
                     made += 1
                 start += headway
-            gap_text = "no shared section yet" if shared_gap == headway else f"smallest gap to another route {shared_gap / 60:.1f} min"
-            print(f"{rid} direction {d}: {len(lap) - 1} stops, {dist / 1609.344:.1f} miles, "
+            print(f"{rid} direction {d}: {len(lap) - 1} stops, {miles:.1f} miles, "
                   f"lap {lap_time / 60:.1f} min, terminal wait {(cycle - lap_time) / 60:.1f} min, "
-                  f"{vehicles} vehicles, {made} trips, leaves {route['terminal']} at minute {offset // 60}, {gap_text}")
+                  f"{vehicles} vehicles, {made} trips, leaves {lap[0][0]} at {clock(offset)[3:]} "
+                  f"past each headway slot, smallest gap to another route {gaps[(rid, d)] / 60:.1f} min")
 
     def write(name, header, rows):
         with open(OUT / name, "w", newline="") as f:

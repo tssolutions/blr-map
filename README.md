@@ -5,14 +5,15 @@ existed.
 
 **Beltline rail is a proposal. It is not in service.** The routes and the
 stops come from the Beltline Transit Study by Atlanta Beltline, Inc. The
-timetable is invented. [`feed/ASSUMPTIONS.md`](feed/ASSUMPTIONS.md) lists
-each invented value.
+run times and the headway come from its final report. The departure times are
+invented. [`feed/ASSUMPTIONS.md`](feed/ASSUMPTIONS.md) lists each invented
+value.
 
 This project has no connection to Atlanta Beltline, Inc. or to MARTA.
 
 ## How it works
 
-1. `feed/` is a GTFS feed for Beltline rail: three routes, 52 stops, and a
+1. `feed/` is a GTFS feed for Beltline rail: three routes, 51 stops, and a
    train on each route every 20 minutes from 6:00 a.m. to 12:30 a.m.
 2. OpenTripPlanner (OTP) builds one graph from that feed, the MARTA GTFS
    feed, and the OpenStreetMap streets of metro Atlanta.
@@ -148,7 +149,8 @@ The files in `feed/src/` are the source of the feed.
 |---|---|
 | `stops.csv` | The stop names and positions. |
 | `segments.geojson` | The track line between each pair of adjacent stops. |
-| `service.json` | The routes, the hours, the headway, and the speed rules. |
+| `run_times.csv` | The run time and the signal delay between stops, for each route and direction. |
+| `service.json` | The routes, the hours, the headway, the stop time, and the cycle times. |
 | `infill.csv` | The proposed infill stations on MARTA rail. |
 
 1. Edit a file in `feed/src/`.
@@ -158,7 +160,7 @@ The files in `feed/src/` are the source of the feed.
 
 `scripts/trace_abi_map.py` made `stops.csv` and `segments.geojson` from a
 map in the study. Run it again only to start over from that map. It writes
-over both files.
+over both files, and you lose the correction at Pryor Road.
 
 ## Update the MARTA timetable
 

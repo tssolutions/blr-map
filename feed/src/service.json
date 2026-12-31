@@ -14,23 +14,7 @@
   "first_time": "06:00:00",
   "last_time": "24:30:00",
   "headway_minutes": 20,
-  "run_time_anchor": {
-    "path": ["hollowell", "marietta_south", "marietta_north", "howell_mill", "northside", "collier", "peachtree", "armour"],
-    "seconds": 1230
-  },
-  "street_speed_mph": 9.0,
-  "street_segments": [
-    ["j_westview", "cw_westview"], ["cw_westview", "cw_lowery"], ["cw_lowery", "cw_brawley"],
-    ["cw_brawley", "cw_northside"], ["cw_northside", "cw_nelson"], ["cw_nelson", "cw_sec"],
-    ["cw_sec", "cw_olympic"], ["cw_olympic", "sc_olympic"],
-    ["sc_olympic", "sc_luckie"], ["sc_luckie", "sc_park_place"], ["sc_park_place", "sc_hurt"],
-    ["sc_hurt", "sc_sweet_auburn"], ["sc_sweet_auburn", "sc_hilliard"], ["sc_hilliard", "ce_boulevard"],
-    ["ce_boulevard", "sc_king"], ["sc_king", "sc_dobbs"], ["sc_dobbs", "sc_piedmont"],
-    ["sc_piedmont", "sc_woodruff"], ["sc_woodruff", "sc_peachtree_center"],
-    ["sc_peachtree_center", "sc_carnegie"], ["sc_carnegie", "sc_olympic"],
-    ["ce_boulevard", "j_randolph"], ["irwin", "j_randolph"], ["j_randolph", "krog"],
-    ["krog", "edgewood_spruce"], ["edgewood_spruce", "inman_park"], ["inman_park", "wylie"]
-  ],
+  "dwell_seconds": 30,
   "paths": {
     "loop": [
       "armour", "montgomery_ferry", "dutch_valley", "tenth_monroe", "ponce", "ralph_mcgill",
@@ -68,10 +52,10 @@
       "route_long_name": "Beltline Loop",
       "route_color": "0E4C7A",
       "route_text_color": "FFFFFF",
-      "terminal": "armour",
+      "cycle_minutes": 100,
       "directions": [
-        {"headsign": "Beltline Loop clockwise", "parts": ["loop"]},
-        {"headsign": "Beltline Loop counterclockwise", "parts": ["-loop"]}
+        {"headsign": "Beltline Loop clockwise", "terminal": "langhorn_enota", "parts": ["loop"]},
+        {"headsign": "Beltline Loop counterclockwise", "terminal": "mlk", "parts": ["-loop"]}
       ]
     },
     {
@@ -80,10 +64,10 @@
       "route_long_name": "Northern Loop",
       "route_color": "E3262B",
       "route_text_color": "FFFFFF",
-      "terminal": "armour",
+      "cycle_minutes": 100,
       "directions": [
-        {"headsign": "Northern Loop clockwise via Downtown", "parts": ["north_half", "downtown_westbound"]},
-        {"headsign": "Northern Loop counterclockwise via Downtown", "parts": ["downtown_eastbound", "-north_half"]}
+        {"headsign": "Northern Loop clockwise via Downtown", "terminal": "cw_westview", "parts": ["north_half", "downtown_westbound"]},
+        {"headsign": "Northern Loop counterclockwise via Downtown", "terminal": "mlk", "parts": ["downtown_eastbound", "-north_half"]}
       ]
     },
     {
@@ -92,10 +76,10 @@
       "route_long_name": "Southern Loop",
       "route_color": "EDB61F",
       "route_text_color": "000000",
-      "terminal": "murphy_crossing",
+      "cycle_minutes": 80,
       "directions": [
-        {"headsign": "Southern Loop clockwise via Downtown", "parts": ["downtown_eastbound", "south_half"]},
-        {"headsign": "Southern Loop counterclockwise via Downtown", "parts": ["-south_half", "downtown_westbound"]}
+        {"headsign": "Southern Loop clockwise via Downtown", "terminal": "langhorn_enota", "parts": ["downtown_eastbound", "south_half"]},
+        {"headsign": "Southern Loop counterclockwise via Downtown", "terminal": "cw_westview", "parts": ["-south_half", "downtown_westbound"]}
       ]
     }
   ]

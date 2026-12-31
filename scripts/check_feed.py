@@ -1,8 +1,9 @@
 """Check the Beltline rail GTFS feed in feed/ and print a summary.
 
 The checks cover what the feed promises: valid references, times that go
-forward, a train on each route every headway through the service day, and
-stops that sit on the track line. The exit status is 1 if a check fails.
+forward, a train on each route every headway through the service day, an
+even gap where two routes share the track, and stops that sit on the track
+line. The exit status is 1 if a check fails.
 
 Run with:  python3 scripts/check_feed.py
 """
@@ -18,6 +19,8 @@ FEED = ROOT / "feed"
 # West, south, east, north: the City of Atlanta with a margin.
 BBOX = (-84.56, 33.64, -84.28, 33.89)
 MAX_STOP_TO_LINE_M = 30
+# The study promises a train every 10 minutes where two routes share the track.
+MAX_UNEVEN_S = 30
 
 errors = []
 
@@ -77,6 +80,7 @@ def main():
 
     used_stops = set()
     calls = defaultdict(list)  # (route, direction, stop) -> times
+    phases = defaultdict(dict)  # (stop, next stop) -> {route: departure within a headway}
     for trip_id, t in trips.items():
         if t["route_id"] not in routes:
             fail(f"trip {trip_id} has an unknown route")
@@ -102,6 +106,16 @@ def main():
             # The last call of a lap at the terminal is an arrival only.
             if r is not rows[-1] or len(rows) == 1:
                 calls[(t["route_id"], t["direction_id"], r["stop_id"])].append(when)
+        for a, b in zip(rows, rows[1:]):
+            phases[(a["stop_id"], b["stop_id"])][t["route_id"]] = seconds(a["departure_time"]) % headway
+    for (a, b), by_route in phases.items():
+        if len(by_route) == 2:
+            p, q = by_route.values()
+            gap = min((p - q) % headway, (q - p) % headway)
+            if gap < headway / 2 - MAX_UNEVEN_S:
+                fail(f"the trains of two routes from {a} to {b} are only {gap} seconds apart")
+        elif len(by_route) > 2:
+            fail(f"more than two routes go from {a} to {b}")
     for trip_id in by_trip:
         if trip_id not in trips:
             fail(f"stop_times has an unknown trip {trip_id}")
